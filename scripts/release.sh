@@ -42,8 +42,17 @@ EOF
 echo "→ Built $DIST/Nook.apk ($(du -h "$DIST/Nook.apk" | awk '{print $1}')) and $DIST/latest.json"
 
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
+  TARGET=()
+  if git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
+    # GPL-3: the published source has to match the app, so commit the version bump and release from that commit.
+    echo "→ Committing and pushing the source for $VERSION"
+    git -C "$ROOT" add -A
+    git -C "$ROOT" commit -q -m "Nook $VERSION" -m "$NOTES" || true
+    git -C "$ROOT" -c credential.helper= -c credential.helper='!gh auth git-credential' push -q origin HEAD
+    TARGET=(--target "$(git -C "$ROOT" rev-parse HEAD)")
+  fi
   echo "→ Publishing v$VERSION to $REPO"
-  gh release create "v$VERSION" "$DIST/Nook.apk" "$DIST/latest.json" --repo "$REPO" --title "Nook $VERSION" --notes "$NOTES"
+  gh release create "v$VERSION" "$DIST/Nook.apk" "$DIST/latest.json" --repo "$REPO" --title "Nook $VERSION" --notes "$NOTES" "${TARGET[@]}"
   echo "✓ Published. Installed copies will update themselves within twelve hours, or straight away from Settings → Device → Updates → Check now."
 else
   echo
