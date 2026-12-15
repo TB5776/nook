@@ -133,6 +133,30 @@ permission to appear on top of them. Snooze length, sunrise, volume and night br
 - `data/` is settings, alarms, timers and reminders, night mode, weather and installed apps.
 - `ui/` is the screen. To add a clock face, implement `Face` and list it in `Faces`.
 
+## Web app
+
+Nook's web app lets you change a Nook's settings, send it photos and leave messages from your phone, at home or away.
+It runs as a [Cloudflare Worker](https://developers.cloudflare.com/workers/) (`web/`), with one Durable Object per
+account, per Nook, per user and per home connection.
+
+- **Adding Nooks.** Sign in on a phone on the same Wi‑Fi as a Nook and it asks to join, with a card on the Nook's
+  screen: nothing joins an account without a tap on the Nook itself. Or sign in on the Nook, in Settings, under Web app.
+  "Same Wi‑Fi" means the same public internet address. Phones and Nooks on different kinds of address (IPv4 and
+  IPv6) won't find each other, so sign in on the Nook instead.
+- **Settings** for the clock, display, night, alarms and doorbell stay in step both ways; the last change wins.
+  The Gemini key, Nest sign-in and other secrets never leave the Nook.
+- **Photos** can be for every Nook or for one room. Nooks keep copies, so they show without the internet.
+- **Messages** pop up on the chosen Nooks and can be read out. By voice: "announce dinner's ready in the kitchen",
+  "tell the bedroom it's time to get up", or "set a timer for ten minutes in the kitchen" to have the Nook there do it.
+
+To run it on your own computer: `cd web && npm install && npm run dev`, then point a debug build of Nook at it with
+`adb shell "am broadcast -n app.nook/.SayReceiver --es cloud http://10.0.2.2:8787"` (from an emulator). `npm test`
+plays a browser and two Nooks against it. `npm run deploy` puts it on your own Cloudflare account; set
+`Cloud.DEFAULT_SERVER` to its address before building Nook.
+
+Passwords are stored only as salted PBKDF2 hashes, and sign-in pauses after repeated wrong passwords. There's no
+email yet, so a forgotten password can't be reset; delete the account and make a new one.
+
 ## Updates
 
 Nook keeps itself up to date from GitHub Releases, so nobody has to reinstall by hand (`data/Updater.kt`). Each release
@@ -162,6 +186,10 @@ to Google; on Gemini's free tier Google may use it to improve its products. Weat
 your town's location to Open-Meteo. Looking for nearby stations sends it to radio-browser.info too, and opening the player sends the
 song's title and artist to lrclib.net. Seeing what other apps play needs Android's notification access; Nook doesn't
 read notifications.
+
+With the web app, each Nook keeps a connection to it. The web app stores your email, a hash of your password, your
+Nooks' names, models and rooms, the settings listed above, your photos and your last 100 messages. Deleting the
+account erases all of it.
 
 ## Test
 

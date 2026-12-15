@@ -170,7 +170,8 @@ class MainActivity : ComponentActivity() {
         val nextAlarm = alarms.filter { it.on && !it.ringing }.mapNotNull { it.next() }.minOrNull()
             ?.let { LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(it), java.time.ZoneId.systemDefault()) }
             ?.takeIf { ChronoUnit.MINUTES.between(now, it) in 0 until 24 * 60 }
-        val data = FaceData(now, weather, prefs.city, prefs.photos, prefs.clock, dark, nextAlarm = nextAlarm)
+        val cloud by nook.cloud.status.collectAsState()
+        val data = FaceData(now, weather, prefs.city, prefs.photos + cloud.photos, prefs.clock, dark, nextAlarm = nextAlarm)
         val panels = rememberPanelState()
         val island = remember { mutableStateOf<String?>(null) }
         val askForCalendar = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -330,6 +331,7 @@ class MainActivity : ComponentActivity() {
                     Sheet.SETTINGS -> SettingsScreen(nook, section, { service?.previewVoice() }, { sheet = Sheet.FACES }, { pickPhotos.launch(arrayOf("image/*")) }) { sheet = Sheet.NONE }
                 }
             }
+            CloudCards(nook.cloud, Modifier.align(Alignment.TopCenter))
             AssistantSheet(conversation, { service?.assistant?.dismiss() }, Modifier.fillMaxSize())
         } }
     }

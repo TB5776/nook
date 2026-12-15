@@ -1,0 +1,17 @@
+// Nook's web app. `npm run dev` runs it on this computer; `npm run deploy` puts it on your Cloudflare account.
+{
+  "name": "nook",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": {
+    "bindings": [
+      { "name": "USERS", "class_name": "User" },
+      { "name": "ACCOUNTS", "class_name": "Account" },
+      { "name": "DEVICES", "class_name": "Device" },
+      { "name": "NETWORKS", "class_name": "Network" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["User", "Account", "Device", "Network"] }],
+  "observability": { "enabled": true }
+}

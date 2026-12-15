@@ -16,3 +16,4 @@ dist/
 scripts/release.conf
 # Generated listening samples
 voice-samples/
+.claude/

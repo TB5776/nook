@@ -5,6 +5,7 @@ import app.nook.data.Alarms
 import app.nook.data.Night
 import app.nook.data.Schedule
 import app.nook.data.Settings
+import app.nook.data.Cloud
 import app.nook.data.Updater
 import app.nook.data.WeatherSource
 import android.util.Log
@@ -50,6 +51,7 @@ class NookApp : Application() {
     lateinit var player: Player
     lateinit var home: SmartHome
     lateinit var cameras: Cameras
+    lateinit var cloud: Cloud
     lateinit var nest: Nest
     lateinit var updater: Updater
 
@@ -82,6 +84,8 @@ class NookApp : Application() {
         home = SmartHome(scope, settings, WithNest(homeLink(this), nest, scope))
         cameras = Cameras(this, scope)
         updater = Updater(this) { settings.values.value.updateSource }
+        cloud = Cloud(this, scope)
+        cloud.start()
         scope.launch { weather.keepFresh() }
     }
 }

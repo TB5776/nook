@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
@@ -53,7 +54,7 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 import java.time.LocalTime
 
-enum class Section(val title: String) { DISPLAY("Display"), ALARMS("Alarms and night"), ASSISTANT("Assistant"), MUSIC("Music"), LAUNCHER("Launcher"), DEVICE("Device") }
+enum class Section(val title: String) { DISPLAY("Display"), ALARMS("Alarms and night"), ASSISTANT("Assistant"), MUSIC("Music"), LAUNCHER("Launcher"), WEB("Web app"), DEVICE("Device") }
 
 @Composable
 fun SettingsScreen(app: NookApp, start: Section, onPreviewVoice: () -> Unit, onFaces: () -> Unit, onPickPhotos: () -> Unit, onDone: () -> Unit) {
@@ -90,6 +91,7 @@ fun SettingsScreen(app: NookApp, start: Section, onPreviewVoice: () -> Unit, onF
                         Section.ASSISTANT -> AssistantSection(app, key, { key = it }, onPreviewVoice)
                         Section.ALARMS -> AlarmsSection(app)
                         Section.MUSIC -> Music(app)
+                        Section.WEB -> WebApp(app)
                         Section.DEVICE -> Device(app)
                         Section.LAUNCHER -> Unit
                     }
@@ -312,6 +314,55 @@ private fun ServiceRow(label: String, note: String?, packageName: String?, chose
         if (note != null) Text(note, color = Palette.Quiet, fontSize = 17.sp, maxLines = 1)
     }
     RadioButton(chosen, null)
+}
+
+/** Signing this Nook in to the web app, where its settings, photos and messages can be managed from a phone. */
+@Composable
+private fun WebApp(app: NookApp) {
+    val cloud by app.cloud.status.collectAsState()
+    val scope = rememberCoroutineScope()
+    val address = cloud.server.removePrefix("https://")
+    if (cloud.server.isEmpty()) {
+        Field("Web app", "The web app isn’t online yet. When it is, this is where you sign in.") {}
+        return
+    }
+    if (cloud.email != null) {
+        Field("Signed in", "As ${cloud.email}. Open $address on your phone to change this Nook’s settings, add photos and send messages, from anywhere.") {
+            var leaving by remember { mutableStateOf<String?>(null) }
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                FilledTonalButton({ scope.launch { leaving = "Signing out\u2026"; leaving = app.cloud.signOut() } }, Modifier.height(56.dp)) { Text("Sign out", fontSize = 18.sp) }
+                leaving?.let { Text(it, color = Palette.Quiet, fontSize = 16.sp) }
+            }
+        }
+        Field("Connection", if (cloud.connected) "Connected." else "Not connected right now. Nook keeps trying.") {}
+        if (cloud.peers.size > 1) Field("Your Nooks", cloud.peers.joinToString("\n") { p -> if (p.room.isEmpty()) p.name else "${p.name}, ${p.room}" }) {}
+        return
+    }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    Field("Sign in", "Use the account you made at $address. Or open that page on a phone on this Wi‑Fi, and this Nook will ask to join.") {
+        Column(Modifier.widthIn(max = 520.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedTextField(email, { email = it }, Modifier.fillMaxWidth(), label = { Text("Email") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next), textStyle = LocalTextStyle.current.copy(fontSize = 18.sp))
+            OutlinedTextField(password, { password = it }, Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done), textStyle = LocalTextStyle.current.copy(fontSize = 18.sp))
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button({
+                    busy = true
+                    problem = null
+                    scope.launch {
+                        problem = app.cloud.signIn(email, password)
+                        if (problem == null) password = ""
+                        busy = false
+                    }
+                }, Modifier.height(56.dp), enabled = !busy && email.isNotBlank() && password.isNotEmpty()) { Text(if (busy) "Signing in\u2026" else "Sign in", fontSize = 18.sp) }
+                problem?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 16.sp) }
+            }
+        }
+    }
 }
 
 @Composable

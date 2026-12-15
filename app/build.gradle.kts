@@ -56,6 +56,8 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.activity:activity-compose:1.12.4")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    // The web app's live connection.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     if (hasHomeSdk) {
         implementation("com.google.android.gms:play-services-home:$homeSdk")
         implementation("com.google.android.gms:play-services-home-types:$homeSdk")

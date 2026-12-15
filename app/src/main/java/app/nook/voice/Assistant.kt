@@ -128,6 +128,8 @@ class Assistant(
         if (text.isEmpty()) return dismiss()
         job = scope.launch {
             state = Conversation(Phase.THINKING, text)
+            // "Announce dinner's ready in the kitchen", or something for the Nook in another room.
+            app.cloud.forOtherRooms(text)?.let { return@launch say(it, text) }
             val command = CommandParser.parse(text, LocalDateTime.now())?.takeUnless {
                 it is Command.Home && !it.certain && !app.home.knows(it.target) || it is Command.ShowCamera && !it.certain && app.home.camera(it.target).first == null || it is Command.HomeTemperature && it.room.isNotEmpty() && !app.home.hasRoom(it.room)
             }
@@ -135,6 +137,20 @@ class Assistant(
                 else gemini.ask(text, app.settings.values.value.geminiKey, context()) { run(it) }
             if (reply.isEmpty()) dismiss() else say(reply, text, carryOn = command != Command.MuteMic && command != Command.GoodNight && command !is Command.Snooze)
         }
+    }
+
+    /** Reads out a message from the web app or another room, interrupting whatever was being said. */
+    fun announce(text: String) {
+        job?.cancel()
+        if (state.phase == Phase.LISTENING || expected != Expecting.NOTHING) ears.cancel()
+        expected = Expecting.NOTHING
+        say(text)
+    }
+
+    /** Carries out something said to the Nook in another room, as if it had been heard here. */
+    fun perform(text: String) {
+        onWake(byName = true)
+        onCommand(text)
     }
 
     /** Puts the assistant away, e.g. when the user taps outside it. */
@@ -248,7 +264,7 @@ class Assistant(
 
     /** Nook's own screen stays on, but another app may have let it go off. */
     @Suppress("DEPRECATION") // The replacement only works from inside an activity.
-    private fun wakeScreen() {
+    fun wakeScreen() {
         val power = app.getSystemService(PowerManager::class.java)
         if (!power.isInteractive) power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "nook:alarm").acquire(WAKE_MS)
     }
