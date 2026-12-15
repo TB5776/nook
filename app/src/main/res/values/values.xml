@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nook</string>
+    <string name="channel">Listening</string>
+    <string name="listening">Listening for “Hey Nook”</string>
+    <color name="night">#FF10151C</color>
+    <style name="Nook" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+    <string name="play_presser">Lets Nook press play in YouTube Music when you ask for a song. Nook only uses it in YouTube Music, right after you ask, and ignores every other app.</string>
+</resources>

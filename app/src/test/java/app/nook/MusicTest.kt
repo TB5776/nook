@@ -1,0 +1,105 @@
+package app.nook
+
+import app.nook.command.Command.*
+import app.nook.command.CommandParser
+import app.nook.command.MediaAction
+import app.nook.music.*
+import org.json.JSONArray
+import org.junit.Assert.*
+import org.junit.Test
+import java.time.LocalDateTime
+
+class MusicTest {
+    private fun parse(s: String) = CommandParser.parse(s, LocalDateTime.of(2026, 12, 12, 15, 0))
+
+    @Test fun understandsRequests() {
+        mapOf(
+            "play Bohemian Rhapsody" to PlayMusic(MusicRequest(query = "bohemian rhapsody"), null),
+            "Play Bohemian Rhapsody by Queen." to PlayMusic(MusicRequest("bohemian rhapsody", "queen"), null),
+            "play some jazz" to PlayMusic(MusicRequest(query = "jazz"), null),
+            "play songs by Adele on Spotify" to PlayMusic(MusicRequest(artist = "adele"), "spotify"),
+            "play Stand by Me" to PlayMusic(MusicRequest(query = "stand by me"), null),
+            "play Radio Ga Ga" to PlayMusic(MusicRequest(query = "radio ga ga"), null),
+            "play Bad Guy on YouTube Music" to PlayMusic(MusicRequest(query = "bad guy"), "youtube music"),
+            "play the song called Hello" to PlayMusic(MusicRequest(query = "hello"), null),
+            "set my default music app to Spotify" to SetMusicApp("spotify"),
+            "Change my default streaming service to Amazon Music." to SetMusicApp("amazon music"),
+            "set the default to YouTube Music" to SetMusicApp("youtube music"),
+            "make Spotify my default music app" to SetMusicApp("spotify"),
+            "make Spotify the default" to SetMusicApp("spotify"),
+            "use Amazon Music for music" to SetMusicApp("amazon music"),
+            "always play music on Spotify" to SetMusicApp("spotify"),
+            "play Capital FM" to PlayStation("capital fm"),
+            "Play BBC Radio Two." to PlayStation("bbc radio two"),
+            "play radio 1" to PlayStation("radio 1"),
+            "put on Heart radio" to PlayStation("heart radio"),
+            "play the radio" to PlayStation(null),
+            "turn the radio on" to PlayStation(null),
+            "show me stations near me" to NearbyStations,
+            "show me radio stations near me" to NearbyStations,
+            "play the first one" to PickStation(1),
+            "play number three" to PickStation(3),
+            "what's playing" to WhatsPlaying,
+            "what song is this" to WhatsPlaying,
+            "who sings this" to WhatsPlaying,
+            "show me the lyrics" to ShowPlayer,
+            "play" to Media(MediaAction.PLAY),
+            "play the music" to Media(MediaAction.PLAY),
+            "play the next song" to Media(MediaAction.NEXT),
+            "stop the radio" to Media(MediaAction.PAUSE),
+        ).forEach { (said, want) -> assertEquals(said, want, parse(said)) }
+        listOf("make chrome my default browser", "what is the default music app on android", "who is this guy on the news", "what is playing the piano good for", "what's the best radio station ever", "who is the king",
+            "can you play that Dua Lipa song from the Barbie movie", "play the song that goes we will rock you").forEach { assertNull(it, parse(it)) }
+    }
+
+    @Test fun findsTheRightStation() {
+        assertEquals(listOf("bbc radio 2", "bbc radio two"), Stations.spellings("bbc radio two"))
+        assertTrue("heart" in Stations.spellings("heart radio"))
+        val found = Stations.parse("""[{"name":"BBC Radio 1Xtra","url_resolved":"http://a"},{"name":"BBC Radio 1 Dance","url_resolved":"http://b"},{"name":"BBC Radio 1 (320k)","url_resolved":"http://c"},{"name":"Broken","url_resolved":""}]""")
+        assertEquals(3, found.size)
+        assertEquals("http://c", Stations.rank(found, "radio 1").first().url)
+        val capital = Stations.parse("""[{"name":"Capital FM London","url":"http://l"},{"name":"Capital FM (Birmingham)","url":"http://b"},{"name":"Capital FM HD (720p)","url":"http://tv"}]""")
+        assertEquals(listOf("http://l", "http://b"), Stations.rank(capital, "capital fm").map { it.url })
+        assertEquals("http://b", Stations.rank(capital, "capital fm", "Birmingham").first().url)
+        assertEquals("CAPITAL", Stations.parse("""[{"name":" CAPITAL - The UK's No.1 Hit Music Station","url":"http://a","favicon":"null"}]""").single().name)
+    }
+
+    @Test fun pressesTheRightButton() {
+        assertEquals(2, TopResult.choose(listOf("Show song results", "Shuffle play", "Start mix", "Action menu")))
+        assertEquals(1, TopResult.choose(listOf("Action menu", "Play Blinding Lights", "Save to playlist")))
+        assertEquals(0, TopResult.choose(listOf("Play", "Action menu")))
+        assertTrue(TopResult.sameWords("The Weeknd blinding lights", "blinding lights the weeknd"))
+        assertFalse(TopResult.sameWords("adele", "jazz"))
+        assertNull(TopResult.choose(listOf("Show featured playlist results", "Playlist options", "Action menu")))
+    }
+
+    @Test fun fallsBackWhenTheDefaultIsGone() {
+        val apps = listOf(MusicApp("a", "Amazon Music"), MusicApp("s", "Spotify"))
+        assertEquals("s", MusicApps.default(apps, "s")?.packageName)
+        assertEquals("a", MusicApps.default(apps, "")?.packageName)
+        assertEquals("a", MusicApps.default(apps, "uninstalled")?.packageName)
+        assertNull(MusicApps.default(emptyList(), "s"))
+    }
+
+    @Test fun readsTimedLyrics() {
+        val lines = Lyrics.parse("[ar:Someone]\n[00:01.50] First\n[00:04.00][01:10.5] Chorus\n[00:06.123]")
+        assertEquals(listOf(1_500L to "First", 4_000L to "Chorus", 6_123L to "", 70_500L to "Chorus"), lines.map { it.at to it.text })
+        assertEquals(-1, Lyrics.current(lines, 1_000))
+        assertEquals(1, Lyrics.current(lines, 5_000))
+    }
+
+    @Test fun onlyTrustsTimingsForTheSameRecording() {
+        val found = JSONArray("""[{"duration":300,"syncedLyrics":"[00:01.00] long cut","plainLyrics":"plain"},{"duration":202,"syncedLyrics":"[00:01.00] right","plainLyrics":"plain"}]""")
+        assertEquals("right", Lyrics.choose(found, 200).single().text)
+        assertEquals(LyricLine(null, "plain"), Lyrics.choose(found, 100).single())
+        assertTrue(Lyrics.choose(JSONArray(), 100).isEmpty())
+    }
+
+    @Test fun tidiesVideoTitles() {
+        assertEquals("Bad Guy", Lyrics.cleanTitle("Bad Guy (Official Music Video)"))
+        assertEquals("Come Together", Lyrics.cleanTitle("Come Together - Remastered 2009"))
+        assertEquals("Stay", Lyrics.cleanTitle("Stay (feat. Justin Bieber)"))
+        assertEquals("(I Can't Get No) Satisfaction", Lyrics.cleanTitle("(I Can't Get No) Satisfaction"))
+        assertEquals("Queen", Lyrics.cleanArtist("Queen - Topic"))
+    }
+}

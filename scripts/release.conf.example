@@ -1,0 +1,3 @@
+# Copy this file to scripts/release.conf and set your GitHub repo.
+# This is where Nook publishes updates and where installed copies look for them.
+REPO=yourname/nook
