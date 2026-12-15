@@ -350,7 +350,7 @@ class Cloud(private val app: NookApp, private val scope: CoroutineScope) {
 
     companion object {
         /** Where Nook's web app lives. Set when it's first put online. */
-        const val DEFAULT_SERVER = ""
+        const val DEFAULT_SERVER = "https://nook.tb5776.workers.dev"
         private val PHOTO_ID = Regex("[0-9a-f]{24}")
 
         private fun hex(bytes: Int) = ByteArray(bytes).also(SecureRandom()::nextBytes).joinToString("") { "%02x".format(it) }

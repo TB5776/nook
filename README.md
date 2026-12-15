@@ -136,6 +136,7 @@ permission to appear on top of them. Snooze length, sunrise, volume and night br
 ## Web app
 
 Nook's web app lets you change a Nook's settings, send it photos and leave messages from your phone, at home or away.
+Open **[nook.tb5776.workers.dev](https://nook.tb5776.workers.dev)** on your phone and make an account.
 It runs as a [Cloudflare Worker](https://developers.cloudflare.com/workers/) (`web/`), with one Durable Object per
 account, per Nook, per user and per home connection.
 

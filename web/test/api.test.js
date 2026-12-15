@@ -171,10 +171,13 @@ test("the whole journey", async () => {
   // Taking a Nook out, then deleting the account.
   assert.equal((await web("DELETE", `/api/devices/${bedroom.id}`)).status, 200);
   assert.equal((await bedroom.next("hello", (m) => m.email === null)).email, null);
+  const otherPhone = browser(HOME);
+  assert.equal((await otherPhone("POST", "/api/signin", { email, password })).status, 200);
   assert.equal((await web("DELETE", "/api/account", { password: "nope" })).status, 401);
   assert.equal((await web("DELETE", "/api/account", { password })).status, 200);
   assert.equal((await kitchen.next("hello", (m) => m.email === null)).email, null);
   assert.equal((await web("GET", "/api/me")).status, 401);
+  assert.equal((await otherPhone("GET", "/api/me")).status, 401, "other phones are signed out too");
   assert.equal((await browser(HOME)("POST", "/api/signin", { email, password })).status, 401, "the account is gone");
 
   kitchen.ws.close(); bedroom.ws.close();

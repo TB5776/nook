@@ -19,15 +19,7 @@ export class Account extends DurableObject<Env> {
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
-    this.sql.exec(`
-      CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
-      CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, created INTEGER, used INTEGER, label TEXT);
-      CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, name TEXT, model TEXT, added INTEGER, seen INTEGER, online INTEGER,
-        settings TEXT DEFAULT '{}', pending TEXT DEFAULT '{}');
-      CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, created INTEGER, bytes INTEGER, type TEXT, rooms TEXT DEFAULT '[]');
-      CREATE TABLE IF NOT EXISTS photo_chunks (id TEXT, n INTEGER, data BLOB, PRIMARY KEY (id, n));
-      CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, text TEXT, target TEXT, speak INTEGER, sender TEXT, delivered INTEGER);
-    `);
+    this.setUp();
   }
 
   private meta(k: string): string | null {
@@ -58,6 +50,19 @@ export class Account extends DurableObject<Env> {
     const secret = randomHex(32);
     this.sql.exec("INSERT INTO sessions VALUES (?, ?, ?, ?)", await sha256(secret), Date.now(), Date.now(), label.slice(0, 120));
     return secret;
+  }
+
+  /** The tables. Run again after erase(), since the object lives on and later calls must find an empty account. */
+  private setUp(): void {
+    this.sql.exec(`
+      CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
+      CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, created INTEGER, used INTEGER, label TEXT);
+      CREATE TABLE IF NOT EXISTS devices (id TEXT PRIMARY KEY, name TEXT, model TEXT, added INTEGER, seen INTEGER, online INTEGER,
+        settings TEXT DEFAULT '{}', pending TEXT DEFAULT '{}');
+      CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, created INTEGER, bytes INTEGER, type TEXT, rooms TEXT DEFAULT '[]');
+      CREATE TABLE IF NOT EXISTS photo_chunks (id TEXT, n INTEGER, data BLOB, PRIMARY KEY (id, n));
+      CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, text TEXT, target TEXT, speak INTEGER, sender TEXT, delivered INTEGER);
+    `);
   }
 
   async checkSession(secret: string): Promise<boolean> {
@@ -257,6 +262,7 @@ export class Account extends DurableObject<Env> {
   async erase(): Promise<void> {
     await Promise.all(this.devices().map((d) => this.device(d.id).forget()));
     await this.ctx.storage.deleteAll();
+    this.setUp();
   }
 }
 
