@@ -36,9 +36,9 @@ DIST=dist
 rm -rf "$DIST"; mkdir -p "$DIST"
 cp app/build/outputs/apk/release/app-release.apk "$DIST/Nook.apk"
 SHA=$(shasum -a 256 "$DIST/Nook.apk" | awk '{print $1}')
-cat > "$DIST/latest.json" <<EOF
-{"versionCode":$NEXT,"versionName":"$VERSION","sha256":"$SHA","notes":"$NOTES"}
-EOF
+# Written by Python so quotes and other characters in the notes can't break the JSON.
+python3 -c 'import json,sys; print(json.dumps({"versionCode": int(sys.argv[1]), "versionName": sys.argv[2], "sha256": sys.argv[3], "notes": sys.argv[4]}, ensure_ascii=False))' \
+  "$NEXT" "$VERSION" "$SHA" "$NOTES" > "$DIST/latest.json"
 echo "→ Built $DIST/Nook.apk ($(du -h "$DIST/Nook.apk" | awk '{print $1}')) and $DIST/latest.json"
 
 if command -v gh >/dev/null 2>&1 && gh auth status >/dev/null 2>&1; then
