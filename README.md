@@ -26,7 +26,7 @@ in Android's settings under Default apps → Digital assistant app.
 | Keep talking after a reply | Carry on the conversation. "That's all" ends the convo |
 | Long press the clock | Change and customise your clock face. |
 | Swipe down | Brings up the quick settings menu which has music, alarms and timers, calendar, brightness, volume and light or dark mode button |
-| Swipe in from the right | Your smart home, pulled from your Google Home (home assistant coming soon!) |
+| Swipe in from the right | Your smart home, pulled from your Google Home (home assistant coming soon!). Open a light for a brightness dial and colours, or the heating for a thermostat dial |
 | Swipe up | The launcher, shows your audio and video apps as well as any other apps you want to add |
 | Tap the island at the top | Open up a song or timer, with controls |
 | Tap the chosen Lyrics or Up next button in the player | Self-explanatory... |
@@ -80,6 +80,8 @@ photos and leave messages, even if you're outside your home network.
   Nothing will join without a tap on the Nook itself. Or sign in on the Nook: Settings → Web app.
 - **Settings** for the clock, display, night, alarms and doorbell.
 - **Photos** can be for every Nook or just one room, and still show without the internet.
+- **Music.** Search songs, albums and artists, or type a station, playlist or genre, and play it on one Nook, a room or
+  every Nook, with any music app. See what each Nook is playing, and pause, skip or change its volume from your phone.
 - **Messages** pop up on the Nooks you pick and can be read out. By voice: "announce dinner's ready in the kitchen",
   "tell the bedroom it's time to get up", or "set a timer for ten minutes in the kitchen".
 
@@ -102,8 +104,9 @@ nearby stations sends it to radio-browser.info too, and opening the player sends
 Seeing what other apps play needs Android's notification access; Nook doesn't read notifications.
 
 With the web app, each Nook keeps a connection to it. The web app stores your email, a hash of your password, your
-Nooks' names, models and rooms, the settings listed above, your photos and your last 100 messages. Deleting the
-account erases all of it.
+Nooks' names, models and rooms, the settings listed above, your photos, your last 100 messages and what each Nook is
+playing right now. Deleting the account erases all of it. Music searches go through the web app to Apple's iTunes
+catalogue, and album covers load from Apple; your account isn't sent with them.
 
 ## Credits
 

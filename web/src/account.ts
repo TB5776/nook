@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { randomHex, same, sha256 } from "./crypto";
-import { cleanSettings, roomKey, type Settings, type Target } from "./protocol";
+import { cleanSettings, roomKey, type MusicCommand, type Playing, type Settings, type Target } from "./protocol";
 import type { Env } from "./index";
 
 /** Photos are stored in pieces this size, under the database's limit for one value. */
@@ -11,6 +11,8 @@ const KEEP_MESSAGES = 100;
 
 export interface DeviceView {
   id: string; name: string; model: string; online: boolean; seen: number; added: number; settings: Settings; room: string;
+  /** What it's playing, while it's online. */
+  playing: Playing | null;
 }
 
 /** One per account: its sessions, Nooks, their settings, photos and messages. */
@@ -61,6 +63,7 @@ export class Account extends DurableObject<Env> {
         settings TEXT DEFAULT '{}', pending TEXT DEFAULT '{}');
       CREATE TABLE IF NOT EXISTS photos (id TEXT PRIMARY KEY, created INTEGER, bytes INTEGER, type TEXT, rooms TEXT DEFAULT '[]');
       CREATE TABLE IF NOT EXISTS photo_chunks (id TEXT, n INTEGER, data BLOB, PRIMARY KEY (id, n));
+      CREATE TABLE IF NOT EXISTS playing (id TEXT PRIMARY KEY, data TEXT);
       CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, at INTEGER, text TEXT, target TEXT, speak INTEGER, sender TEXT, delivered INTEGER);
     `);
   }
@@ -85,9 +88,14 @@ export class Account extends DurableObject<Env> {
   // --- Devices and rooms ---
 
   private devices(): DeviceView[] {
+    const playing = new Map(this.sql.exec("SELECT id, data FROM playing").toArray().map((r) => [r.id as string, JSON.parse(r.data as string) as Playing]));
     return this.sql.exec("SELECT * FROM devices ORDER BY added").toArray().map((r) => {
       const settings = JSON.parse(r.settings as string) as Settings;
-      return { id: r.id as string, name: r.name as string, model: r.model as string, online: !!r.online, seen: r.seen as number, added: r.added as number, settings, room: (settings.room as string) ?? "" };
+      const id = r.id as string;
+      return {
+        id, name: r.name as string, model: r.model as string, online: !!r.online, seen: r.seen as number, added: r.added as number, settings,
+        room: (settings.room as string) ?? "", playing: r.online ? playing.get(id) ?? null : null,
+      };
     });
   }
 
@@ -113,6 +121,7 @@ export class Account extends DurableObject<Env> {
   async removeDevice(id: string, tell = true): Promise<void> {
     if (!this.hasDevice(id)) return;
     this.sql.exec("DELETE FROM devices WHERE id = ?", id);
+    this.sql.exec("DELETE FROM playing WHERE id = ?", id);
     if (tell) await this.device(id).setAccount(null);
     await this.everyone({ type: "rooms", ...this.roomsMessage() });
   }
@@ -242,6 +251,19 @@ export class Account extends DurableObject<Env> {
     this.sql.exec("INSERT INTO messages (at, text, target, speak, sender, delivered) VALUES (?, ?, ?, ?, ?, ?)", Date.now(), text, describe(to, this.devices()), speak ? 1 : 0, sender, delivered);
     this.sql.exec("DELETE FROM messages WHERE id NOT IN (SELECT id FROM messages ORDER BY id DESC LIMIT ?)", KEEP_MESSAGES);
     return delivered;
+  }
+
+  /** A Nook saying what it's playing now. */
+  async playingFromDevice(id: string, now: Playing | null): Promise<void> {
+    if (!this.hasDevice(id)) return;
+    if (now) this.sql.exec("INSERT OR REPLACE INTO playing (id, data) VALUES (?, ?)", id, JSON.stringify(now));
+    else this.sql.exec("DELETE FROM playing WHERE id = ?", id);
+  }
+
+  /** Plays, pauses, skips or sets the volume on the chosen Nooks. Returns how many were online to hear it. */
+  async music(to: Target, command: MusicCommand): Promise<number> {
+    const results = await Promise.all(this.targets(to).map((d) => this.device(d.id).deliver({ type: "music", ...command })));
+    return results.filter(Boolean).length;
   }
 
   /** From one Nook to others: an announcement to read out, or a command to carry out. */

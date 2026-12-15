@@ -1,5 +1,7 @@
 package app.nook.data
 
+import app.nook.MainActivity
+import app.nook.NookApp
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -10,6 +12,8 @@ import android.net.ConnectivityManager
 import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 import org.json.JSONException
 import org.json.JSONObject
@@ -122,6 +126,19 @@ class Updater(private val context: Context, private val source: () -> String) {
 
     /** Hands the file to Android's installer, copying it across in small pieces. Android enforces a matching key. */
     private suspend fun hand(file: File) = withContext(Dispatchers.IO) {
+        busy.value = true
+        // Android closes Nook to replace it. Come back afterwards only if Nook was on screen, never over another app.
+        val onScreen = (context.applicationContext as? NookApp)?.homeVisible?.value == true
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(REOPEN, onScreen).commit()
+        try {
+            commit(file)
+        } catch (e: Exception) {
+            busy.value = false
+            throw e
+        }
+    }
+
+    private fun commit(file: File) {
         val installer = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         params.setAppPackageName(context.packageName)
@@ -183,6 +200,20 @@ class Updater(private val context: Context, private val source: () -> String) {
     }
 
     companion object {
+        private val busy = MutableStateFlow(false)
+
+        /**
+         * True from handing an update to Android until it's done, for the "Nook is updating" screen. A finished update
+         * restarts Nook, which starts this at false again.
+         */
+        val installing: StateFlow<Boolean> = busy
+
+        /** The installer answered without restarting Nook: it failed, or was turned down. */
+        internal fun stopped() { busy.value = false }
+
+        internal const val PREFS = "updater"
+        internal const val REOPEN = "reopen"
+
         const val MANIFEST = "latest.json"
         const val APK = "Nook.apk"
 
@@ -206,16 +237,42 @@ class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                // Android's own box takes over from here, with its own "Installing…" once it's tapped.
+                Updater.stopped()
                 @Suppress("DEPRECATION")
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
-                context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                try {
+                    context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (e: Exception) {
+                    Log.w("Nook", "Couldn't show the update box: ${e.message}")
+                }
             }
-            PackageInstaller.STATUS_SUCCESS -> Log.i("Nook", "Update installed")
-            else -> Log.w("Nook", "Update didn't install (status $status): ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+            PackageInstaller.STATUS_SUCCESS -> { Log.i("Nook", "Update installed"); Updater.stopped() }
+            else -> {
+                Updater.stopped()
+                context.getSharedPreferences(Updater.PREFS, Context.MODE_PRIVATE).edit().remove(Updater.REOPEN).apply()
+                Log.w("Nook", "Update didn't install (status $status): ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+            }
         }
     }
 
     companion object {
         const val ACTION = "app.nook.UPDATE_STATUS"
+    }
+}
+
+/** Runs in the new copy once an update has replaced Nook, and reopens it if it was on screen before. */
+class UpdatedReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        val prefs = context.getSharedPreferences(Updater.PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean(Updater.REOPEN, false)) return
+        prefs.edit().remove(Updater.REOPEN).apply()
+        try {
+            context.startActivity(Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (e: Exception) {
+            // Android can refuse an app opening itself from the background; pressing Home still brings Nook back.
+            Log.w("Nook", "Couldn't reopen after updating: ${e.message}")
+        }
     }
 }

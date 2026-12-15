@@ -1,7 +1,8 @@
 import { Account, MAX_PHOTO } from "./account";
 import { Device } from "./device";
 import { Network, networkKey } from "./network";
-import { cleanTarget } from "./protocol";
+import { search, type Kind } from "./music";
+import { cleanMusic, cleanTarget } from "./protocol";
 import { User } from "./user";
 
 export { Account, Device, Network, User };
@@ -188,6 +189,30 @@ async function route(request: Request, env: Env, url: URL): Promise<Response> {
     }
     if (method === "PATCH") return (await me.setPhotoRooms(photo[1], cleanRooms((await body(request)).rooms))) ? json({ ok: true }) : fail(404, "No such photo");
     if (method === "DELETE") { await me.deletePhoto(photo[1]); return json({ ok: true }); }
+  }
+
+  // --- Music ---
+  if (path === "/api/music/search" && method === "GET") {
+    const q = (url.searchParams.get("q") ?? "").trim().slice(0, 100);
+    const kind = (["songs", "albums", "artists"] as const).find((k) => k === url.searchParams.get("kind")) ?? "songs";
+    if (!q) return json([]);
+    if (!(await network.allow("search", 60, 60_000))) return fail(429, "Slow down a moment, then search again.");
+    const country = /^[A-Z]{2}$/.test(String(request.cf?.country ?? "")) ? String(request.cf?.country) : "GB";
+    try {
+      return json(await search(q, kind as Kind, country));
+    } catch (e) {
+      console.error(e);
+      return fail(502, "Couldn't search for music just now. Try again in a minute.");
+    }
+  }
+  if (path === "/api/music" && method === "POST") {
+    const input = await body(request);
+    const target = cleanTarget(input?.to);
+    const command = cleanMusic(input);
+    if (!target || !command) return fail(400, "Choose something to play and where.");
+    const delivered = await me.music(target, command);
+    if (!delivered) return fail(409, "That Nook isn't online right now.");
+    return json({ delivered });
   }
 
   if (path === "/api/messages" && method === "POST") {

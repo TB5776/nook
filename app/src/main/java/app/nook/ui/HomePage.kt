@@ -44,6 +44,9 @@ import app.nook.home.*
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
+/** Kinds with a screen of their own when opened. */
+private val OWN_SCREEN = setOf(Kind.LIGHT, Kind.THERMOSTAT)
+
 private enum class Group(val title: String, val icon: Int, vararg val kinds: Kind) {
     LIGHTS("Lights", R.drawable.ic_bulb, Kind.LIGHT),
     HEATING("Heating", R.drawable.ic_heating, Kind.THERMOSTAT),
@@ -72,7 +75,9 @@ internal fun HomePage(app: NookApp, now: LocalDateTime, onClose: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 24.dp)) {
         Row(Modifier.fillMaxWidth().height(64.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             IconButton({ if (opened != null) open = null else onClose() }, Modifier.size(56.dp)) { Icon(painterResource(R.drawable.ic_back), "Back", Modifier.size(30.dp)) }
-            if (opened != null || rooms.isEmpty()) PanelTitle(if (opened != null) opened.name else "Smart home", Modifier.weight(1f))
+            // Lights and heating carry their own heading, as on Google's displays.
+            if (opened != null && opened.kind in OWN_SCREEN) Spacer(Modifier.weight(1f))
+            else if (opened != null || rooms.isEmpty()) PanelTitle(if (opened != null) opened.name else "Smart home", Modifier.weight(1f))
             else Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(8.dp)) {
                 (listOf(null) + rooms).forEach { r -> Tab(r ?: "Whole home", r == room) { room = r } }
             }
@@ -86,7 +91,11 @@ internal fun HomePage(app: NookApp, now: LocalDateTime, onClose: () -> Unit) {
         Spacer(Modifier.height(16.dp))
         when (val s = state) {
             is HomeLink.State.Ready -> when {
-                opened != null -> Details(opened) { app.home.change(opened, it) }
+                opened != null -> when (opened.kind) {
+                    Kind.LIGHT -> LightScreen(opened) { app.home.change(opened, it) }
+                    Kind.THERMOSTAT -> ThermostatScreen(opened) { app.home.change(opened, it) }
+                    else -> Details(opened) { app.home.change(opened, it) }
+                }
                 s.devices.isEmpty() -> Connect(app, "There’s nothing in this home that Nook can control.", "Choose another home")
                 else -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp)) {
                     val here = s.devices.filter { room == null || it.room == room }
@@ -240,7 +249,7 @@ private fun Details(device: Device, onChange: (Change) -> Unit) = Column(Modifie
     }
 }
 
-private fun Shade.swatch() = hue?.let { Color.hsv(it.toFloat(), saturation / 100f * 0.8f, 0.95f) } ?: when (this) {
+internal fun Shade.swatch() = hue?.let { Color.hsv(it.toFloat(), saturation / 100f * 0.8f, 0.95f) } ?: when (this) {
     Shade.WARM -> Color(0xFFFFD6A0)
     Shade.DAYLIGHT -> Color(0xFFDCE9FF)
     else -> Color(0xFFFFF3E0)

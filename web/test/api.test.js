@@ -151,6 +151,27 @@ test("the whole journey", async () => {
   const fake = await fetch(`${BASE}/api/device/photos/${up.body.id}`, { headers: { "X-Nook-Device": kitchen.id, Authorization: `Bearer ${"f".repeat(64)}` } });
   assert.equal(fake.status, 401, "a Nook's id isn't enough without its secret");
 
+  // Music: the web app plays, pauses and sets the volume on one Nook, and sees what each is playing.
+  const kitchenId = kitchen.id;
+  assert.equal((await web("POST", "/api/music", { to: `device:${kitchenId}`, action: "play", title: "Bohemian Rhapsody", artist: "Queen", app: "Spotify" })).status, 200);
+  const play = await kitchen.next("music");
+  assert.deepEqual([play.action, play.title, play.artist, play.app], ["play", "Bohemian Rhapsody", "Queen", "Spotify"]);
+  assert.equal((await web("POST", "/api/music", { to: `device:${kitchenId}`, action: "volume", level: 140 })).status, 200);
+  assert.equal((await kitchen.next("music")).level, 100, "volume is kept to 0–100");
+  assert.equal((await web("POST", "/api/music", { to: `device:${kitchenId}`, action: "explode" })).status, 400);
+  assert.equal((await web("POST", "/api/music", { to: `device:${kitchenId}`, action: "play" })).status, 400, "play needs something to play");
+  kitchen.send({ type: "playing", now: { title: "Bohemian Rhapsody", artist: "Queen", source: "Spotify", playing: true, duration: 354000, position: 1000, volume: 60, sneaky: "<b>" } });
+  await new Promise((r) => setTimeout(r, 300));
+  const shown = (await web("GET", "/api/me")).body.devices.find((d) => d.id === kitchenId).playing;
+  assert.equal(shown.title, "Bohemian Rhapsody");
+  assert.equal(shown.volume, 60);
+  assert.equal(shown.sneaky, undefined, "only known fields are kept");
+  kitchen.send({ type: "playing", now: null });
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal((await web("GET", "/api/me")).body.devices.find((d) => d.id === kitchenId).playing, null);
+  assert.equal((await web("GET", "/api/music/search?q=")).status, 200);
+  assert.equal((await browser(HOME)("GET", "/api/music/search?q=queen")).status, 401, "searching needs an account");
+
   // Turning down a request: that account doesn't ask again straight away, but signing in on the Nook still works.
   const spare = await nook(HOME, "Spare tablet");
   await spare.next("hello");

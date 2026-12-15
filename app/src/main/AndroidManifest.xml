@@ -109,6 +109,12 @@
         </receiver>
 
         <receiver android:name=".data.UpdateReceiver" android:exported="false" />
+        <!-- Brings Nook back after it updates itself, if it was on screen when the update started. -->
+        <receiver android:name=".data.UpdatedReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".voice.NookService"

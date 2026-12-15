@@ -6,18 +6,25 @@ import android.content.Intent
 import android.os.Bundle
 import android.provider.MediaStore
 
-/** "Bohemian Rhapsody by Queen", "songs by Queen", or just "some jazz". */
-data class MusicRequest(val title: String? = null, val artist: String? = null, val query: String = listOfNotNull(title, artist).joinToString(" ")) {
+/** "Bohemian Rhapsody by Queen", "songs by Queen", an album, or just "some jazz". */
+data class MusicRequest(
+    val title: String? = null,
+    val artist: String? = null,
+    val album: String? = null,
+    val query: String = listOfNotNull(title ?: album, artist).joinToString(" "),
+) {
     /** The form Android's "play from search" expects. */
     internal fun extras() = Bundle().apply {
         putString(SearchManager.QUERY, query)
         putString(MediaStore.EXTRA_MEDIA_FOCUS, when {
             title != null -> "vnd.android.cursor.item/audio"
+            album != null -> MediaStore.Audio.Albums.ENTRY_CONTENT_TYPE
             artist != null -> MediaStore.Audio.Artists.ENTRY_CONTENT_TYPE
             else -> "vnd.android.cursor.item/*"
         })
         title?.let { putString(MediaStore.EXTRA_MEDIA_TITLE, it) }
         artist?.let { putString(MediaStore.EXTRA_MEDIA_ARTIST, it) }
+        album?.let { putString(MediaStore.EXTRA_MEDIA_ALBUM, it) }
     }
 }
 

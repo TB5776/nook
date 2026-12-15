@@ -86,3 +86,25 @@ nav.tabs button[aria-current=page] { color: var(--accent); background: var(--rai
 .message:last-child { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 .card input[type=text], .card input[type=email], .card input[type=password], .card input[type=time], .card textarea, .card select { background: var(--ground); }
+
+/* Music */
+.field-label { font-weight: 600; margin-bottom: 8px; }
+input[type=search] { width: 100%; font: inherit; color: var(--ink); background: var(--ground); border: 2px solid transparent; border-radius: 14px; padding: 12px 14px; min-height: 48px; }
+input[type=search]:focus { border-color: var(--accent); outline: none; }
+.art { width: 56px; height: 56px; border-radius: 10px; background: var(--line); flex: none; overflow: hidden; display: grid; place-items: center; color: var(--ink); font-weight: 650; font-size: 22px; }
+.art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.art svg { width: 28px; height: 28px; }
+.round-art { border-radius: 50%; }
+.title { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.player .art { width: 64px; height: 64px; }
+.progress { height: 4px; border-radius: 2px; background: var(--line); margin: 14px 0 4px; overflow: hidden; }
+.progress > div { height: 100%; background: var(--accent); }
+.controls { display: flex; justify-content: center; align-items: center; gap: 18px; margin-top: 10px; }
+button.round { width: 52px; height: 52px; min-height: 0; padding: 0; background: var(--ground); color: var(--ink); }
+button.round.big { width: 64px; height: 64px; background: var(--accent); color: var(--on-accent); }
+button.round svg { width: 26px; height: 26px; }
+button.round svg path { fill: currentColor; stroke-width: 2.2; }
+.volume { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.results { margin-top: 8px; }
+.result { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: none; color: var(--ink); border-radius: 14px; padding: 8px; min-height: 72px; font-weight: 400; justify-content: flex-start; }
+.result:hover { background: var(--raised); }

@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { same, sha256 } from "./crypto";
 import { networkKey } from "./network";
-import { cleanSettings, cleanTarget } from "./protocol";
+import { cleanPlaying, cleanSettings, cleanTarget } from "./protocol";
 import type { Env } from "./index";
 
 interface Stored {
@@ -137,6 +137,9 @@ export class Device extends DurableObject<Env> {
           const applied = Array.isArray(message.applied) ? message.applied.filter((k: unknown): k is string => typeof k === "string").slice(0, 50) : [];
           await this.account(d.account).settingsFromDevice(d.id, cleanSettings(message.values), applied);
         }
+        break;
+      case "playing":
+        if (d.account) await this.account(d.account).playingFromDevice(d.id, cleanPlaying(message.now));
         break;
       case "claim-answer": {
         const claim = d.claim;

@@ -1,6 +1,7 @@
 package app.nook.data
 
 import android.content.Context
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings as SystemSettings
@@ -9,6 +10,9 @@ import androidx.core.content.edit
 import app.nook.NookApp
 import app.nook.command.Command
 import app.nook.command.CommandParser
+import app.nook.command.MediaAction
+import app.nook.music.MusicDirector
+import app.nook.music.MusicRequest
 import app.nook.command.RoomRouter
 import app.nook.ui.faces.Faces
 import app.nook.voice.NookService
@@ -107,6 +111,14 @@ class Cloud(private val app: NookApp, private val scope: CoroutineScope) {
         scope.launch {
             wantedPhotos.collectLatest { ids -> if (ids != null) fetchPhotos(ids) }
         }
+        scope.launch {
+            // Tell the web app what's playing: when the song changes, or it's paused or played.
+            app.player.now.map { p -> listOf(p?.track, p?.playing, p?.onAir, p?.duration).joinToString("|") }.distinctUntilChanged().collectLatest {
+                if (app.player.now.value != null) musicNote = ""
+                delay(400)
+                sendPlaying()
+            }
+        }
     }
 
     // --- The connection ---
@@ -171,6 +183,64 @@ class Cloud(private val app: NookApp, private val scope: CoroutineScope) {
 
     private fun send(message: JSONObject): Boolean = socket?.send(message.toString()) ?: false
 
+    // --- Music, from the web app ---
+
+    private val director by lazy { MusicDirector(app) }
+    private val audio by lazy { app.getSystemService(AudioManager::class.java) }
+
+    /** What Nook last said about a song asked for from the web, like "There's no music app on here". */
+    @Volatile private var musicNote = ""
+
+    private suspend fun music(m: JSONObject) {
+        fun text(key: String) = m.optString(key).trim().take(200).takeIf { !m.isNull(key) && it.isNotEmpty() }
+        val said = when (m.optString("action")) {
+            "play" -> {
+                val request = MusicRequest(title = text("title"), artist = text("artist"), album = text("album"))
+                if (request.query.isBlank()) return
+                director.play(request, text("app"))
+            }
+            // Anything else, understood the way it would be by voice: "some jazz", "Capital FM".
+            "search" -> {
+                val what = text("text") ?: return
+                when (val c = CommandParser.parse("play $what" + (text("app")?.let { " on $it" } ?: ""), LocalDateTime.now())) {
+                    is Command.PlayStation -> director.station(c.name)
+                    is Command.PlayMusic -> director.play(c.request, c.app)
+                    else -> director.play(MusicRequest(query = what), text("app"))
+                }
+            }
+            "pause" -> app.player.control(MediaAction.PAUSE)
+            "resume" -> app.player.control(MediaAction.PLAY)
+            "next" -> app.player.control(MediaAction.NEXT)
+            "previous" -> app.player.control(MediaAction.PREVIOUS)
+            "volume" -> {
+                val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                val level = m.optInt("level", -1).takeIf { it in 0..100 } ?: return
+                audio.setStreamVolume(AudioManager.STREAM_MUSIC, (max * level + 50) / 100, 0)
+                ""
+            }
+            else -> return
+        }
+        if (said.isNotEmpty()) musicNote = said
+        delay(300)
+        sendPlaying()
+    }
+
+    private fun sendPlaying() {
+        val max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
+        val volume = audio.getStreamVolume(AudioManager.STREAM_MUSIC) * 100 / max
+        val p = app.player.now.value
+        val now = when {
+            p != null -> JSONObject()
+                .put("title", p.title).put("artist", if (p.isRadio) p.onAir.orEmpty() else p.artist).put("album", p.album)
+                .put("source", p.source).put("playing", p.playing || p.loading).put("radio", p.isRadio).put("live", p.live)
+                .put("canSkip", p.canSkip).put("duration", p.duration).put("position", p.position())
+                .put("volume", volume).put("note", musicNote)
+            musicNote.isNotEmpty() -> JSONObject().put("note", musicNote).put("volume", volume)
+            else -> JSONObject.NULL
+        }
+        send(JSONObject().put("type", "playing").put("now", now))
+    }
+
     private fun handle(text: String) {
         val m = try { JSONObject(text) } catch (_: JSONException) { return }
         when (m.optString("type")) {
@@ -187,6 +257,7 @@ class Cloud(private val app: NookApp, private val scope: CoroutineScope) {
                 val applied = m.optJSONObject("settings")?.let(::apply).orEmpty()
                 sendSettings(applied)
                 wantedPhotos.value = ids(m.optJSONArray("photos"))
+                sendPlaying()
             }
             "claim" -> state.update { it.copy(claimBy = m.optString("email").ifEmpty { null }) }
             "settings" -> m.optJSONObject("values")?.let { sendSettings(apply(it)) }
@@ -203,6 +274,7 @@ class Cloud(private val app: NookApp, private val scope: CoroutineScope) {
                 val heard = m.optString("text").take(500)
                 if (heard.isNotBlank()) NookService.current?.assistant?.perform(heard)
             }
+            "music" -> scope.launch(Dispatchers.Main) { music(m) }
             "sent" -> acks.remove(m.optInt("id"))?.complete(m.optInt("count"))
         }
     }

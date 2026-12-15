@@ -2,7 +2,8 @@
 // Nook's web app. Plain JavaScript, no build step. Everything shown comes from the account's own Nooks.
 
 const app = document.getElementById("app");
-const state = { me: null, nearby: [], tab: "nooks", open: null, asked: new Set(), error: "" };
+const state = { me: null, nearby: [], tab: "nooks", open: null, asked: new Set(), error: "",
+  music: { q: "", kind: "songs", results: null, searching: false, to: null, app: "" } };
 
 // --- Small helpers ---
 
@@ -53,6 +54,12 @@ const ICONS = {
   nooks: "M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 14.5zM9 20h6",
   photos: "M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3zm0 9 4.5-4.5 4 4 2.5-2.5L20 17M15.5 9.5h.01",
   messages: "M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H10l-5 4v-4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z",
+  music: "M9 18V6l11-2v12M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0z",
+  play: "M8 5.5v13l11-6.5z",
+  pause: "M8 5v14M16 5v14",
+  next: "M6 5.5v13l9-6.5zM18 5v14",
+  previous: "M18 5.5v13l-9-6.5zM6 5v14",
+  radio: "M4 9h16v10H4zM8 9l9-5M8 14h.01M16 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0z",
   account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0",
 };
 const icon = (name) => {
@@ -103,7 +110,7 @@ function render() {
   const keep = window.scrollY;
   app.replaceChildren();
   if (!state.me) { app.append(welcome()); return; }
-  const pages = { nooks: state.open ? nookPage : nooksPage, photos: photosPage, messages: messagesPage, account: accountPage };
+  const pages = { nooks: state.open ? nookPage : nooksPage, music: musicPage, photos: photosPage, messages: messagesPage, account: accountPage };
   app.append(pages[state.tab]());
   app.append(tabs());
   window.scrollTo(0, keep);
@@ -116,7 +123,7 @@ function go(tab, open = null) {
 }
 
 function tabs() {
-  const names = { nooks: "Nooks", photos: "Photos", messages: "Messages", account: "Account" };
+  const names = { nooks: "Nooks", music: "Music", photos: "Photos", messages: "Messages", account: "Account" };
   return h("nav", { class: "tabs", "aria-label": "Sections" },
     Object.entries(names).map(([key, label]) =>
       h("button", { "aria-current": state.tab === key ? "page" : null, onclick: () => go(key) }, icon(key), label)));
@@ -363,6 +370,135 @@ function messagesPage() {
     state.me.messages.length > 0 && h("div", { class: "card" }, state.me.messages.map((m) => h("div", { class: "message" },
       h("div", {}, m.text),
       h("div", { class: "quiet small" }, `${m.target} · ${ago(m.at)} · from ${m.sender}`, m.speak ? " · read aloud" : "", m.delivered ? "" : " · nobody was online")))));
+}
+
+// --- Music ---
+
+const MUSIC_APPS = ["Spotify", "YouTube Music", "Amazon Music", "Apple Music"];
+/** Artwork for what's playing, found by its title and artist. Shared between redraws. */
+const covers = new Map();
+
+function musicPage() {
+  const { devices, rooms } = state.me;
+  const m = state.music;
+  const online = devices.filter((d) => d.online);
+  if (!devices.length) return h("section", {}, h("h1", {}, "Music"), h("div", { class: "card quiet" }, "Add a Nook first."));
+
+  // Where songs go: a Nook, a room, or every Nook. The first Nook that's online until something's picked.
+  const places = [
+    ...devices.map((d) => ({ to: `device:${d.id}`, label: d.room ? `${d.name} · ${d.room}` : d.name, online: d.online })),
+    ...(rooms.length > 1 ? rooms.map((r) => ({ to: `room:${r}`, label: `The ${r.replace(/^the /i, "")}`, online: devices.some((d) => d.online && d.room === r) })) : []),
+    ...(devices.length > 1 ? [{ to: "all", label: "Every Nook", online: online.length > 0 }] : []),
+  ];
+  if (!places.some((p) => p.to === m.to)) m.to = (places.find((p) => p.online) || places[0]).to;
+
+  return h("section", {},
+    h("h1", {}, "Music"),
+    h("h2", { style: "margin-top:0" }, "Playing now"),
+    devices.map(nowPlaying),
+    h("h2", {}, "Play something"),
+    h("div", { class: "card" },
+      h("div", { class: "field-label" }, "Play on"),
+      h("div", { class: "chips", role: "group", "aria-label": "Play on" }, places.map((p) =>
+        h("button", { "aria-pressed": String(m.to === p.to), onclick: () => { m.to = p.to; render(); } }, p.label, p.online ? "" : " (offline)"))),
+      h("label", { class: "field", for: "music-app" }, h("span", {}, "Using"),
+        h("select", { id: "music-app", onchange: (e) => { m.app = e.target.value; } },
+          h("option", { value: "" }, "The Nook's usual music app"),
+          MUSIC_APPS.map((a) => h("option", { value: a, selected: m.app === a }, a)))),
+      searchBox()),
+    results());
+}
+
+function nowPlaying(d) {
+  const p = d.playing;
+  const who = h("div", { class: "quiet small" }, d.name, d.room ? ` · ${d.room}` : "");
+  if (!d.online) return h("div", { class: "card player" }, who, h("div", { class: "quiet" }, "Offline"));
+  const send = async (command) => {
+    try { await api("POST", "/api/music", { to: `device:${d.id}`, ...command }); setTimeout(refresh, 1200); }
+    catch (err) { toast(err.message); }
+  };
+  if (!p || !p.title) {
+    return h("div", { class: "card player" }, who,
+      h("div", { class: "quiet" }, p?.note || "Nothing playing"));
+  }
+  const key = `${p.title}\n${p.artist}`;
+  const art = h("div", { class: "art" }, p.radio ? icon("radio") : null);
+  if (!p.radio) cover(key, p).then((url) => { if (url) art.append(h("img", { src: url, alt: "" })); });
+  // Apps only report the position now and then; work out where it's got to since.
+  const position = p.playing ? Math.min(p.duration || Infinity, p.position + (Date.now() - p.at)) : p.position;
+  const volume = h("input", { type: "range", min: 0, max: 100, value: p.volume ?? 50, "aria-label": `Volume on ${d.name}`,
+    onchange: (e) => send({ action: "volume", level: Number(e.target.value) }) });
+  return h("div", { class: "card player" },
+    who,
+    h("div", { class: "row", style: "margin-top:10px" }, art,
+      h("div", { class: "grow" },
+        h("div", { class: "title" }, p.title),
+        h("div", { class: "quiet small" }, [p.artist, p.source].filter(Boolean).join(" · ")))),
+    p.duration > 0 && !p.live && h("div", { class: "progress", role: "progressbar", "aria-valuemin": 0, "aria-valuemax": 100, "aria-valuenow": Math.round(100 * position / p.duration) },
+      h("div", { style: `width:${Math.min(100, 100 * position / p.duration)}%` })),
+    h("div", { class: "controls" },
+      h("button", { class: "round", "aria-label": "Previous", disabled: p.radio || !p.canSkip, onclick: () => send({ action: "previous" }) }, icon("previous")),
+      h("button", { class: "round big", "aria-label": p.playing ? "Pause" : "Play", onclick: () => send({ action: p.playing ? "pause" : "resume" }) }, icon(p.playing ? "pause" : "play")),
+      h("button", { class: "round", "aria-label": "Next", disabled: p.radio || !p.canSkip, onclick: () => send({ action: "next" }) }, icon("next"))),
+    p.volume !== null && h("label", { class: "volume" }, h("span", { class: "quiet small" }, "Volume"), volume),
+    p.note && h("div", { class: "quiet small" }, p.note));
+}
+
+async function cover(key, p) {
+  if (!covers.has(key)) {
+    covers.set(key, api("GET", `/api/music/search?kind=songs&q=${encodeURIComponent(`${p.title} ${p.artist}`.slice(0, 100))}`)
+      .then((found) => found[0]?.art || null).catch(() => null));
+  }
+  return covers.get(key);
+}
+
+function searchBox() {
+  const m = state.music;
+  const input = h("input", { type: "search", id: "music-q", placeholder: "Songs, albums or artists", value: m.q, autocomplete: "off", enterkeyhint: "search" });
+  const go = async () => {
+    m.q = input.value.trim();
+    if (!m.q) { m.results = null; return render(); }
+    m.searching = true; render();
+    try { m.results = await api("GET", `/api/music/search?kind=${m.kind}&q=${encodeURIComponent(m.q)}`); }
+    catch (err) { m.results = []; toast(err.message); }
+    m.searching = false; render();
+  };
+  const kinds = { songs: "Songs", albums: "Albums", artists: "Artists" };
+  return h("form", { role: "search", onsubmit: (e) => { e.preventDefault(); input.blur(); go(); } },
+    h("label", { class: "field", for: "music-q" }, h("span", {}, "Find"),
+      h("div", { class: "row" }, input, h("button", { type: "submit" }, "Search"))),
+    h("div", { class: "segments", role: "group", "aria-label": "Search for" }, Object.entries(kinds).map(([k, label]) =>
+      h("button", { type: "button", "aria-pressed": String(m.kind === k), onclick: () => { m.kind = k; if (m.q) go(); else render(); } }, label))));
+}
+
+function results() {
+  const m = state.music;
+  if (m.searching) return h("p", { class: "quiet", role: "status" }, "Searching…");
+  if (!m.results) return null;
+  const play = (command, label) => async () => {
+    try {
+      const r = await api("POST", "/api/music", { to: m.to, app: m.app || undefined, ...command });
+      toast(`Playing ${label}${r.delivered > 1 ? ` on ${r.delivered} Nooks` : ""}`);
+      setTimeout(refresh, 4000);
+    } catch (err) { toast(err.message); }
+  };
+  const anything = h("button", { class: "result", onclick: play({ action: "search", text: m.q }, `“${m.q}”`) },
+    h("div", { class: "art" }, icon("music")),
+    h("div", { class: "grow" }, h("div", { class: "title" }, `Play “${m.q}”`), h("div", { class: "quiet small" }, "Playlists, genres, radio stations…")));
+  return h("div", { class: "results", role: "list", "aria-label": "Results" },
+    anything,
+    m.results.length === 0 && h("p", { class: "quiet" }, "Nothing found."),
+    m.results.map((r) => {
+      if (r.kind === "artist") return h("button", { class: "result", role: "listitem", onclick: play({ action: "play", artist: r.artist }, r.artist) },
+        h("div", { class: "art round-art" }, r.artist.slice(0, 1)),
+        h("div", { class: "grow" }, h("div", { class: "title" }, r.artist), h("div", { class: "quiet small" }, r.genre || "Artist")));
+      const label = `${r.title} by ${r.artist}`;
+      const command = r.kind === "album" ? { action: "play", album: r.title, artist: r.artist } : { action: "play", title: r.title, artist: r.artist };
+      return h("button", { class: "result", role: "listitem", "aria-label": `Play ${label}`, onclick: play(command, r.title) },
+        h("div", { class: "art" }, r.art && h("img", { src: r.art, alt: "", loading: "lazy" })),
+        h("div", { class: "grow" }, h("div", { class: "title" }, r.title),
+          h("div", { class: "quiet small" }, r.kind === "album" ? [r.artist, r.year].filter(Boolean).join(" · ") : [r.artist, r.album].filter(Boolean).join(" · "))));
+    }));
 }
 
 // --- Account ---
