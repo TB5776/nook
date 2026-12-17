@@ -59,12 +59,12 @@ fun CameraScreen(now: Watching, cameras: Cameras, muted: Boolean) = NookTheme(da
                     Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent))).padding(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 40.dp),
                     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
                 ) {
-                    IconButton(cameras::close, Modifier.size(56.dp)) { Icon(painterResource(R.drawable.ic_back), "Close", Modifier.size(30.dp)) }
+                    IconButton(cameras::close, Modifier.size(56.dp)) { Icon(painterResource(R.drawable.ic_back), "Close", Modifier.size(32.dp)) }
                     Column(Modifier.weight(1f)) {
                         PanelTitle(now.camera.name)
                         if (now.rang) Text("Someone rang the bell", fontSize = 20.sp)
                     }
-                    if (now.live) Row(Modifier.padding(end = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                    if (now.live) Row(Modifier.padding(end = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         Box(Modifier.size(12.dp).background(Color(0xFFFF453A), CircleShape))
                         Text("Live", fontSize = 20.sp, fontWeight = FontWeight.Medium)
                     }

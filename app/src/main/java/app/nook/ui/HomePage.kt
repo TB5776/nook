@@ -74,7 +74,7 @@ internal fun HomePage(app: NookApp, now: LocalDateTime, onClose: () -> Unit) {
 
     Column(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 24.dp)) {
         Row(Modifier.fillMaxWidth().height(64.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            IconButton({ if (opened != null) open = null else onClose() }, Modifier.size(56.dp)) { Icon(painterResource(R.drawable.ic_back), "Back", Modifier.size(30.dp)) }
+            IconButton({ if (opened != null) open = null else onClose() }, Modifier.size(56.dp)) { Icon(painterResource(R.drawable.ic_back), "Back", Modifier.size(32.dp)) }
             // Lights and heating carry their own heading, as on Google's displays.
             if (opened != null && opened.kind in OWN_SCREEN) Spacer(Modifier.weight(1f))
             else if (opened != null || rooms.isEmpty()) PanelTitle(if (opened != null) opened.name else "Smart home", Modifier.weight(1f))
@@ -96,7 +96,7 @@ internal fun HomePage(app: NookApp, now: LocalDateTime, onClose: () -> Unit) {
                     Kind.THERMOSTAT -> ThermostatScreen(opened) { app.home.change(opened, it) }
                     else -> Details(opened) { app.home.change(opened, it) }
                 }
-                s.devices.isEmpty() -> Connect(app, "There’s nothing in this home that Nook can control.", "Choose another home")
+                s.devices.isEmpty() -> Connect(app, "There’s nothing in this home that Nook can control", "Choose another home")
                 else -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp)) {
                     val here = s.devices.filter { room == null || it.room == room }
                     val groups = Group.entries.filter { g -> here.any { it.kind in g.kinds } }
@@ -114,7 +114,7 @@ internal fun HomePage(app: NookApp, now: LocalDateTime, onClose: () -> Unit) {
                     }
                 }
             }
-            HomeLink.State.Starting -> Note("Connecting to your home.")
+            HomeLink.State.Starting -> Note("Connecting to your home")
             HomeLink.State.SignedOut -> Connect(app, "Connect your Google Home to control your lights, heating and more by voice or from here.", "Connect Google Home")
             is HomeLink.State.Unavailable -> Note(s.why)
         }
@@ -134,20 +134,20 @@ private fun Connect(app: NookApp, text: String, button: String) = Column(Modifie
 
 @Composable
 private fun Tab(title: String, chosen: Boolean, onChoose: () -> Unit) = Column(
-    Modifier.clip(RoundedCornerShape(16.dp)).selectable(chosen, role = Role.Tab, onClick = onChoose).height(60.dp).padding(horizontal = 14.dp),
+    Modifier.clip(RoundedCornerShape(16.dp)).selectable(chosen, role = Role.Tab, onClick = onChoose).height(60.dp).padding(horizontal = 16.dp),
     Arrangement.Center, Alignment.CenterHorizontally,
 ) {
     Text(title, fontSize = 22.sp, fontWeight = FontWeight.Medium, color = if (chosen) Palette.Ink else Palette.Quiet, maxLines = 1)
-    Box(Modifier.padding(top = 5.dp).size(26.dp, 4.dp).background(if (chosen) Palette.Accent else Color.Transparent, CircleShape))
+    Box(Modifier.padding(top = 5.dp).size(28.dp, 4.dp).background(if (chosen) Palette.Accent else Color.Transparent, CircleShape))
 }
 
 @Composable
 private fun GroupTile(group: Group, devices: List<Device>, chosen: Boolean, onChoose: () -> Unit) {
     val ink = if (chosen) Palette.Ground else Palette.Ink
-    Column(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(26.dp)).background(if (chosen) Palette.Ink else Palette.Raised)
-        .selectable(chosen, role = Role.RadioButton, onClick = onChoose).padding(horizontal = 20.dp, vertical = 14.dp), Arrangement.SpaceBetween) {
+    Column(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(28.dp)).background(if (chosen) Palette.Ink else Palette.Raised)
+        .selectable(chosen, role = Role.RadioButton, onClick = onChoose).padding(horizontal = 20.dp, vertical = 16.dp), Arrangement.SpaceBetween) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Icon(painterResource(group.icon), null, Modifier.size(30.dp), tint = ink)
+            Icon(painterResource(group.icon), null, Modifier.size(32.dp), tint = ink)
             val on = devices.count { it.online && it.on == true }
             val warmest = devices.mapNotNull { it.current }.maxOrNull()
             Text(if (group == Group.CAMERAS) "${devices.size}" else if (group == Group.HEATING && warmest != null) "${number(warmest)}°" else if (on == 0) "Off" else "$on on", fontSize = 17.sp, color = if (chosen) ink else Palette.Quiet)
@@ -193,24 +193,24 @@ private fun Device.glow(): Pair<Color, Color> {
 private fun Card(device: Device, modifier: Modifier, onToggle: () -> Unit, onOpen: () -> Unit) {
     val on = device.on == true && device.online
     val (fill, tint) = if (on) device.glow() else Palette.Raised to Palette.Quiet
-    val shade by animateColorAsState(fill, tween(220), label = "card")
+    val shade by animateColorAsState(fill, tween(220, easing = Settle), label = "card")
     // A tap shouldn't switch the heating off by accident, so that opens its controls.
     val switches = device.on != null && device.kind != Kind.THERMOSTAT
     Column(
-        modifier.height(186.dp).clip(RoundedCornerShape(30.dp)).drawBehind { drawRect(shade) }.alpha(if (device.online) 1f else 0.5f)
+        modifier.height(188.dp).clip(RoundedCornerShape(32.dp)).drawBehind { drawRect(shade) }.alpha(if (device.online) 1f else 0.5f)
             .then(if (!device.online) Modifier else if (switches) Modifier.toggleable(on, role = Role.Switch, onValueChange = { onToggle() }) else Modifier.clickable(onClickLabel = if (device.watchable) "Watch live" else "More controls", onClick = onOpen))
-            .padding(start = 22.dp, bottom = 18.dp),
+            .padding(start = 24.dp, bottom = 20.dp),
     ) {
         Row(Modifier.fillMaxWidth().height(64.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Icon(painterResource(device.icon()), null, Modifier.padding(top = 8.dp).size(34.dp), tint = tint)
+            Icon(painterResource(device.icon()), null, Modifier.padding(top = 8.dp).size(36.dp), tint = tint)
             if (device.online && device.hasMore) IconButton(onOpen, Modifier.size(64.dp)) {
-                Icon(painterResource(R.drawable.ic_back), "More controls for ${device.name}", Modifier.size(26.dp).graphicsLayer { rotationZ = 180f }, tint = tint)
+                Icon(painterResource(R.drawable.ic_back), "More controls for ${device.name}", Modifier.size(28.dp).graphicsLayer { rotationZ = 180f }, tint = tint)
             }
         }
         Spacer(Modifier.weight(1f))
         Text(device.state(), color = if (on) tint else Palette.Ink, fontFamily = DisplayFont, fontSize = if (device.online) 28.sp else 22.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-        Text(device.name, Modifier.padding(end = 18.dp), fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(device.room, Modifier.padding(end = 18.dp), color = Palette.Quiet, fontSize = 16.sp, lineHeight = 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(device.name, Modifier.padding(end = 20.dp), fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(device.room, Modifier.padding(end = 20.dp), color = Palette.Quiet, fontSize = 16.sp, lineHeight = 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -243,7 +243,7 @@ private fun Details(device: Device, onChange: (Change) -> Unit) = Column(Modifie
             val chosen = device.shade == shade
             Box(Modifier.size(68.dp).clip(CircleShape).background(if (chosen) Palette.Ink else Color.Transparent)
                 .selectable(chosen, role = Role.RadioButton) { onChange(Change.Paint(shade)) }.semantics { contentDescription = shade.title }, Alignment.Center) {
-                Box(Modifier.size(58.dp).background(Palette.Ground, CircleShape).padding(3.dp).background(shade.swatch(), CircleShape))
+                Box(Modifier.size(60.dp).background(Palette.Ground, CircleShape).padding(3.dp).background(shade.swatch(), CircleShape))
             }
         }
     }

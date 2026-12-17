@@ -50,14 +50,14 @@ internal fun <T> Choices(options: List<T>, chosen: T?, label: (T) -> String, hei
     FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         options.forEachIndexed { i, option ->
             val selected = option == chosen
-            val fill by animateColorAsState(if (selected) Palette.Accent else Palette.Raised, tween(180), label = "choice")
+            val fill by animateColorAsState(if (selected) Palette.Ink else Palette.Raised, tween(180, easing = Settle), label = "choice")
             Box(
                 Modifier.height(height).clip(joined(i == 0, i == options.lastIndex, height / 2, height / 4.6f)).background(fill)
                     .selectable(selected, role = Role.RadioButton) { onChoose(option) }
                     // A little more at the round ends, where the curve eats into the space.
                     .padding(start = height * if (i == 0) 0.5f else 0.38f, end = height * if (i == options.lastIndex) 0.5f else 0.38f),
                 contentAlignment = Alignment.Center,
-            ) { Text(label(option), fontSize = (height.value * 0.34f).sp, fontWeight = FontWeight.Medium, color = if (selected) Palette.OnAccent else Palette.Ink) }
+            ) { Text(label(option), fontSize = (height.value * 0.34f).sp, fontWeight = FontWeight.Medium, color = if (selected) Palette.Ground else Palette.Ink) }
         }
     }
 
@@ -75,29 +75,29 @@ internal fun Toggle(label: String, on: Boolean, modifier: Modifier = Modifier, o
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun BarSlider(name: String, icon: Int, value: Float, endIcon: Int? = null, onDone: (() -> Unit)? = null, onChange: (Float) -> Unit) = Row(
-    Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(38.dp)).background(Palette.Raised).padding(horizontal = 26.dp),
+    Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(40.dp)).background(Palette.Raised).padding(horizontal = 28.dp),
     Arrangement.spacedBy(20.dp), Alignment.CenterVertically,
 ) {
-    Icon(painterResource(icon), null, Modifier.size(30.dp), tint = Palette.Ink)
+    Icon(painterResource(icon), null, Modifier.size(32.dp), tint = Palette.Ink)
     Slider(
         value, onChange, Modifier.weight(1f).semantics { contentDescription = name }, onValueChangeFinished = onDone,
         thumb = {
-            Box(Modifier.size(38.dp).shadow(3.dp, CircleShape).background(Color.White, CircleShape).border(3.dp, Palette.Accent, CircleShape))
+            Box(Modifier.size(40.dp).shadow(3.dp, CircleShape).background(Color.White, CircleShape).border(3.dp, Palette.Accent, CircleShape))
         },
         track = {
-            Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(Palette.Line)) {
+            Box(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape).background(Palette.Line)) {
                 Box(Modifier.fillMaxWidth(it.value).fillMaxHeight().background(Palette.Accent))
             }
         },
     )
-    if (endIcon != null) Icon(painterResource(endIcon), null, Modifier.size(38.dp), tint = Palette.Ink)
+    if (endIcon != null) Icon(painterResource(endIcon), null, Modifier.size(40.dp), tint = Palette.Ink)
 }
 
 /** Like [BarSlider], for the size of everything on screen: a small A at the left, a large one at the right. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SizeBar(value: Float, range: ClosedFloatingPointRange<Float>, onDone: (() -> Unit)? = null, onChange: (Float) -> Unit) = Row(
-    Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(38.dp)).background(Palette.Raised).padding(horizontal = 26.dp),
+    Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(40.dp)).background(Palette.Raised).padding(horizontal = 28.dp),
     Arrangement.spacedBy(20.dp), Alignment.CenterVertically,
 ) {
     Text("A", fontSize = 16.sp, fontWeight = FontWeight.Medium)
@@ -105,10 +105,10 @@ internal fun SizeBar(value: Float, range: ClosedFloatingPointRange<Float>, onDon
     Slider(
         value, onChange, Modifier.weight(1f).semantics { contentDescription = "Size" }, valueRange = range, onValueChangeFinished = onDone,
         thumb = {
-            Box(Modifier.size(38.dp).shadow(3.dp, CircleShape).background(Color.White, CircleShape).border(3.dp, Palette.Accent, CircleShape))
+            Box(Modifier.size(40.dp).shadow(3.dp, CircleShape).background(Color.White, CircleShape).border(3.dp, Palette.Accent, CircleShape))
         },
         track = {
-            Box(Modifier.fillMaxWidth().height(10.dp).clip(CircleShape).background(Palette.Line)) {
+            Box(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape).background(Palette.Line)) {
                 Box(Modifier.fillMaxWidth(filled).fillMaxHeight().background(Palette.Accent))
             }
         },

@@ -63,7 +63,7 @@ fun AlarmsScreen(app: NookApp, now: LocalDateTime, onClose: () -> Unit) {
             editing = null
         }
         Row(Modifier.fillMaxWidth().height(64.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            IconButton(onClose, Modifier.size(56.dp)) { Icon(painterResource(R.drawable.ic_back), "Back", Modifier.size(30.dp)) }
+            IconButton(onClose, Modifier.size(56.dp)) { Icon(painterResource(R.drawable.ic_back), "Back", Modifier.size(32.dp)) }
             PanelTitle("Alarms", Modifier.weight(1f))
             Button({ editing = Alarm(time = LocalTime.of(7, 0)) }, Modifier.height(56.dp)) {
                 Icon(painterResource(R.drawable.ic_add), null, Modifier.size(24.dp))
@@ -73,15 +73,15 @@ fun AlarmsScreen(app: NookApp, now: LocalDateTime, onClose: () -> Unit) {
         val next = remember(alarms, now) { alarms.filter { it.on && !it.ringing }.mapNotNull { it.next() }.minOrNull() }
         Text(
             if (next != null) ((next - System.currentTimeMillis()) / 60_000 + 1).let { minutes ->
-                if (minutes < 48 * 60) "The next one goes off in ${Phrases.length(Duration.ofMinutes(minutes))}." else "The next one goes off in ${minutes / (24 * 60)} days."
+                if (minutes < 48 * 60) "The next one goes off in ${Phrases.length(Duration.ofMinutes(minutes))}." else "The next one goes off in ${minutes / (24 * 60)} days"
             }
-            else if (alarms.isEmpty()) "No alarms yet. You can also say “Hey Nook, wake me up at seven on weekdays”." else "They’re all switched off.",
+            else if (alarms.isEmpty()) "No alarms yet. You can also say “Hey Nook, wake me up at seven on weekdays”." else "They’re all switched off",
             Modifier.padding(start = 64.dp, bottom = 16.dp), color = Palette.Quiet, fontSize = 20.sp,
         )
         LazyColumn(Modifier.fillMaxSize().padding(start = 48.dp), contentPadding = PaddingValues(bottom = 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             items(alarms, key = { it.id }) { alarm ->
                 Row(
-                    Modifier.animateItem().fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Raised).clickable(onClickLabel = "Change this alarm") { editing = alarm }.padding(horizontal = 28.dp, vertical = 18.dp),
+                    Modifier.animateItem().fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(Palette.Raised).clickable(onClickLabel = "Change this alarm") { editing = alarm }.padding(horizontal = 28.dp, vertical = 20.dp),
                     Arrangement.spacedBy(28.dp), Alignment.CenterVertically,
                 ) {
                     val ink = if (alarm.on) Palette.Ink else Palette.Quiet
@@ -120,7 +120,7 @@ private fun Editor(alarm: Alarm, twentyFourHour: Boolean, sunriseMinutes: Int, o
             ringingSince = if (same) alarm.ringingSince else null, snoozedUntil = if (same) alarm.snoozedUntil else null))
     }
     Row(Modifier.fillMaxWidth().height(64.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        IconButton(onCancel, Modifier.size(56.dp)) { Icon(painterResource(R.drawable.ic_back), "Back without saving", Modifier.size(30.dp)) }
+        IconButton(onCancel, Modifier.size(56.dp)) { Icon(painterResource(R.drawable.ic_back), "Back without saving", Modifier.size(32.dp)) }
         PanelTitle(if (alarm.id == 0L) "New alarm" else "Change alarm", Modifier.weight(1f))
         if (alarm.id != 0L) TextButton(onDelete, Modifier.height(56.dp)) { Text("Delete", fontSize = 18.sp) }
         Button(::save, Modifier.height(56.dp)) { Text("Save", fontSize = 18.sp) }
@@ -141,7 +141,7 @@ private fun Editor(alarm: Alarm, twentyFourHour: Boolean, sunriseMinutes: Int, o
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 32.dp), Arrangement.spacedBy(28.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Repeat", fontSize = 22.sp, fontWeight = FontWeight.Medium)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     DayOfWeek.entries.forEach { day ->
                         val on = day in days
                         val fill by animateColorAsState(if (on) Palette.Accent else Palette.Raised, label = "day")
@@ -151,7 +151,7 @@ private fun Editor(alarm: Alarm, twentyFourHour: Boolean, sunriseMinutes: Int, o
                         }
                     }
                 }
-                Text(if (days.isEmpty()) "Goes off once." else "Goes off ${Phrases.days(days)}.", color = Palette.Quiet, fontSize = 18.sp)
+                Text(if (days.isEmpty()) "Goes off once" else "Goes off ${Phrases.days(days)}", color = Palette.Quiet, fontSize = 18.sp)
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Name", fontSize = 22.sp, fontWeight = FontWeight.Medium)
@@ -162,7 +162,7 @@ private fun Editor(alarm: Alarm, twentyFourHour: Boolean, sunriseMinutes: Int, o
                 Toggle("Sunrise", sunrise && sunriseMinutes > 0) { sunrise = it }
                 Text(when {
                     sunriseMinutes == 0 -> "Sunrises are switched off in settings, under Alarms and night."
-                    hour !in 4..10 -> "Only for alarms between 4am and 11am."
+                    hour !in 4..10 -> "Only for alarms between 4am and 11am"
                     else -> "The screen slowly brightens for $sunriseMinutes minutes beforehand."
                 }, color = Palette.Quiet, fontSize = 18.sp)
             }
@@ -184,7 +184,7 @@ private fun Wheel(name: String, count: Int, value: Int, label: (Int) -> String, 
     val middle by remember { derivedStateOf { place().roundToInt() % count } }
     LaunchedEffect(list) { snapshotFlow { middle }.collect { change(it) } }
     LazyColumn(
-        Modifier.size(150.dp, (ROW * 3).dp).semantics { contentDescription = name; stateDescription = label(middle) }, list,
+        Modifier.size(152.dp, (ROW * 3).dp).semantics { contentDescription = name; stateDescription = label(middle) }, list,
         contentPadding = PaddingValues(vertical = ROW.dp), flingBehavior = rememberSnapFlingBehavior(list),
     ) {
         items(count * 1_000) { at ->

@@ -88,7 +88,7 @@ private fun Dial(
     onDrag: (Float) -> Unit, onDone: () -> Unit, modifier: Modifier = Modifier, fill: Color = Color.Transparent,
     marker: Float? = null, content: @Composable BoxScope.() -> Unit,
 ) {
-    val shown by animateFloatAsState(value, tween(120), label = "dial")
+    val shown by animateFloatAsState(value, tween(120, easing = Settle), label = "dial")
     val ground = Palette.Ground
     Box(
         modifier.size(size)
@@ -108,8 +108,8 @@ private fun Dial(
         Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = 14.dp.toPx()
-            val knob = 26.dp.toPx()
+            val stroke = 16.dp.toPx()
+            val knob = 28.dp.toPx()
             val inset = knob / 2 + 4.dp.toPx()
             val arc = Size(this.size.width - inset * 2, this.size.height - inset * 2)
             val topLeft = Offset(inset, inset)
@@ -121,7 +121,7 @@ private fun Dial(
                 val a = Math.toRadians((START + SWEEP * f).toDouble())
                 return Offset(center.x + radius * cos(a).toFloat(), center.y + radius * sin(a).toFloat())
             }
-            marker?.let { drawCircle(ink.copy(alpha = 0.55f), radius = 6.dp.toPx(), center = point(it)) }
+            marker?.let { drawCircle(ink.copy(alpha = 0.55f), radius = 8.dp.toPx(), center = point(it)) }
             val p = point(shown)
             drawCircle(ink, radius = knob / 2f, center = p)
             drawCircle(if (fill != Color.Transparent) fill else ground, radius = knob / 2f - 4.dp.toPx(), center = p)
@@ -157,10 +157,10 @@ private fun Heading(device: Device) = Column {
 private fun MenuItem(icon: Int, title: String, chosen: Boolean, onChoose: () -> Unit) {
     val ink = if (chosen) Palette.Accent else Palette.Quiet
     Row(
-        Modifier.clip(RoundedCornerShape(18.dp)).selectable(chosen, role = Role.Tab, onClick = onChoose).heightIn(min = 64.dp).padding(horizontal = 12.dp),
+        Modifier.clip(RoundedCornerShape(20.dp)).selectable(chosen, role = Role.Tab, onClick = onChoose).heightIn(min = 64.dp).padding(horizontal = 12.dp),
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
-        Icon(painterResource(icon), null, Modifier.size(30.dp), tint = ink)
+        Icon(painterResource(icon), null, Modifier.size(32.dp), tint = ink)
         Text(title, color = if (chosen) Palette.Accent else Palette.Ink, fontSize = 24.sp, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal)
     }
 }
@@ -191,7 +191,7 @@ private fun Brightness(device: Device, modifier: Modifier, onChange: (Change) ->
     val level = dragging ?: if (on) (device.level ?: 100) / 100f else 0f
     val percent = (level * 100).roundToInt()
     val (ink, track) = lightInk()
-    val shownInk by animateColorAsState(if (on || dragging != null) ink else Palette.Line, tween(200), label = "light")
+    val shownInk by animateColorAsState(if (on || dragging != null) ink else Palette.Line, tween(200, easing = Settle), label = "light")
     DialSpace(Modifier.weight(1f).fillMaxWidth()) { size ->
         Dial(level, shownInk, track, size, "Brightness of ${device.name}", if (on || dragging != null) "$percent%" else "Off",
             onDrag = { dragging = it.coerceAtLeast(0.01f) },
@@ -241,8 +241,8 @@ internal fun ThermostatScreen(device: Device, onChange: (Change) -> Unit) {
     var dragging by remember(device.id) { mutableStateOf<Double?>(null) }
     val target = dragging ?: device.target ?: TARGETS.start
     val (ink, ring, glow) = heatInk()
-    val shownInk by animateColorAsState(if (heating) ink else Palette.Quiet, tween(200), label = "heat")
-    val shownGlow by animateColorAsState(if (heating) glow else Palette.Raised, tween(200), label = "glow")
+    val shownInk by animateColorAsState(if (heating) ink else Palette.Quiet, tween(200, easing = Settle), label = "heat")
+    val shownGlow by animateColorAsState(if (heating) glow else Palette.Raised, tween(200, easing = Settle), label = "glow")
     fun set(c: Double) = onChange(Change.Target(c.coerceIn(TARGETS.start, TARGETS.endInclusive)))
 
     Row(Modifier.fillMaxSize().padding(start = 16.dp, bottom = 24.dp), Arrangement.spacedBy(32.dp)) {
@@ -288,7 +288,7 @@ private fun Nudge(symbol: String, description: String, ink: Color, onClick: () -
 
 @Composable
 private fun Tile(icon: Int, title: String, value: String, chosen: Boolean, glow: Color, ink: Color, onClick: () -> Unit) {
-    val fill by animateColorAsState(if (chosen) glow else Palette.Raised, tween(200), label = "tile")
+    val fill by animateColorAsState(if (chosen) glow else Palette.Raised, tween(200, easing = Settle), label = "tile")
     val tint = if (chosen) ink else Palette.Ink
     Row(Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(48.dp)).background(fill)
         .clickable(onClickLabel = if (chosen) "Turn off" else "Turn on", role = Role.Switch, onClick = onClick).padding(horizontal = 28.dp),

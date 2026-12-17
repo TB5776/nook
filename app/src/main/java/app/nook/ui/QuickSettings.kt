@@ -58,14 +58,14 @@ fun QuickSettings(app: NookApp, assistant: Assistant?, dark: Boolean, onSettings
 private fun Main(app: NookApp, dark: Boolean, onSettings: () -> Unit, onHome: () -> Unit, onPage: (Page) -> Unit) {
     val context = LocalContext.current
     var note by remember { mutableStateOf<String?>(null) }
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         PanelTitle("Quick settings", Modifier.weight(1f))
         FilledTonalButton({ app.settings.change { it.copy(theme = if (dark) ThemeChoice.LIGHT else ThemeChoice.DARK) } }, Modifier.height(56.dp)) {
             Text(if (dark) "Light mode" else "Dark mode", fontSize = 18.sp, fontWeight = FontWeight.Medium)
         }
         FilledTonalButton(onSettings, Modifier.height(56.dp)) {
             Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(24.dp))
-            Spacer(Modifier.width(10.dp))
+            Spacer(Modifier.width(12.dp))
             Text("Open settings", fontSize = 18.sp, fontWeight = FontWeight.Medium)
         }
     }
@@ -75,7 +75,7 @@ private fun Main(app: NookApp, dark: Boolean, onSettings: () -> Unit, onHome: ()
         Tile(R.drawable.ic_clock, "Alarms and timers", Modifier.weight(1f)) { onPage(Page.TIMERS) }
         Tile(R.drawable.ic_calendar, "Calendar", Modifier.weight(1f)) {
             note = if (open(context, Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CALENDAR))) null
-            else "There’s no calendar app on this device."
+            else "There’s no calendar app on this device"
         }
     }
     note?.let { Text(it, color = Palette.Quiet, fontSize = 18.sp) }
@@ -87,16 +87,16 @@ private fun Main(app: NookApp, dark: Boolean, onSettings: () -> Unit, onHome: ()
 
 @Composable
 private fun Tile(icon: Int, label: String, modifier: Modifier, onClick: () -> Unit) = Row(
-    modifier.height(88.dp).clip(RoundedCornerShape(24.dp)).background(Palette.Raised).clickable(onClick = onClick).padding(horizontal = 22.dp),
+    modifier.height(88.dp).clip(RoundedCornerShape(24.dp)).background(Palette.Raised).clickable(onClick = onClick).padding(horizontal = 24.dp),
     Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
 ) {
-    Icon(painterResource(icon), null, Modifier.size(34.dp), tint = Palette.Quiet)
+    Icon(painterResource(icon), null, Modifier.size(36.dp), tint = Palette.Quiet)
     Text(label, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium)
 }
 
 @Composable
 private fun Heading(text: String, onBack: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    IconButton(onBack, Modifier.offset(x = (-16).dp).size(56.dp)) { Icon(painterResource(R.drawable.ic_back), "Back", Modifier.size(30.dp)) }
+    IconButton(onBack, Modifier.offset(x = (-16).dp).size(56.dp)) { Icon(painterResource(R.drawable.ic_back), "Back", Modifier.size(32.dp)) }
     PanelTitle(text, Modifier.offset(x = (-16).dp))
 }
 

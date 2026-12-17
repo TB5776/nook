@@ -48,7 +48,7 @@ fun AssistantSheet(conversation: Conversation, onDismiss: () -> Unit, modifier: 
                     drawRect(Brush.verticalGradient(
                         0f to ground.copy(alpha = 0f), 0.25f to ground.copy(alpha = 0.16f), 0.5f to ground.copy(alpha = 0.5f),
                         0.75f to ground.copy(alpha = 0.84f), 1f to ground, startY = 0f, endY = solid))
-                }.heightIn(min = FADE + 290.dp).padding(start = 56.dp, end = ROBOT_ROOM, top = FADE, bottom = 48.dp),
+                }.heightIn(min = FADE + 292.dp).padding(start = 56.dp, end = ROBOT_ROOM, top = FADE, bottom = 48.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.Bottom),
             ) {
                 if (last.phase == Phase.REPLYING) {

@@ -39,7 +39,7 @@ internal fun rememberInstalledApps(): List<InstalledApp>? {
 fun Launcher(added: Set<String>, onAddApps: () -> Unit, onOpened: (String) -> Unit) {
     val context = LocalContext.current
     val apps = rememberInstalledApps()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         item {
             Column(Modifier.padding(horizontal = 40.dp)) {
                 PanelTitle("Launcher")
@@ -70,7 +70,7 @@ fun Launcher(added: Set<String>, onAddApps: () -> Unit, onOpened: (String) -> Un
 private fun AppTile(app: InstalledApp, onClick: () -> Unit) {
     Column(Modifier.width(124.dp).clip(RoundedCornerShape(20.dp)).clickable(onClick = onClick).padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         AppIcon(app.packageName, Modifier.size(72.dp))
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(12.dp))
         Text(app.label, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
 }

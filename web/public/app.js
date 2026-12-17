@@ -210,7 +210,7 @@ function nookPage() {
   const text = (key, label, hint, list) => {
     const id = `f-${key}`;
     const input = h("input", { type: "text", id, value: s[key] ?? "", list, autocomplete: "off", onchange: (e) => set(key, e.target.value.trim(), true) });
-    return h("label", { class: "field", for: id }, h("span", {}, label), input, hint && h("p", { class: "quiet small", style: "margin:6px 0 0" }, hint));
+    return h("label", { class: "field", for: id }, h("span", {}, label), input, hint && h("p", { class: "quiet small", style: "margin:8px 0 0" }, hint));
   };
   const time = (key, label, fallback) => {
     const input = h("input", { type: "time", value: s[key] ?? fallback, onchange: (e) => e.target.value && set(key, e.target.value) });
@@ -333,7 +333,7 @@ function photosPage() {
     h("p", { class: "quiet" }, "These show on the photo clock face, a new one every ten minutes. Choose a room to keep a photo to the Nook there."),
     h("p", {}, h("button", { onclick: () => picker.click() }, "Add photos"), picker),
     status,
-    state.me.photos.length ? grid : h("div", { class: "card quiet" }, "No photos yet."));
+    state.me.photos.length ? grid : h("div", { class: "card quiet" }, "No photos yet"));
 }
 
 // --- Messages ---
@@ -354,7 +354,7 @@ function messagesPage() {
     send.disabled = true;
     try {
       const r = await api("POST", "/api/messages", { text: text.value, to: to.value, speak: speak.checked });
-      toast(r.delivered ? `Sent to ${r.delivered} Nook${r.delivered === 1 ? "" : "s"}` : "No Nook there is online right now.");
+      toast(r.delivered ? `Sent to ${r.delivered} Nook${r.delivered === 1 ? "" : "s"}` : "No Nook there is online right now");
       text.value = "";
       await load();
     } catch (err) { toast(err.message); }
@@ -367,7 +367,7 @@ function messagesPage() {
   return h("section", {},
     h("h1", {}, "Messages"),
     h("p", { class: "quiet" }, "It pops up on the Nook's screen until someone taps it. You can also say \"Hey Nook, announce dinner's ready in the kitchen\"."),
-    devices.length ? form : h("div", { class: "card quiet" }, "Add a Nook first."),
+    devices.length ? form : h("div", { class: "card quiet" }, "Add a Nook first"),
     state.me.messages.length > 0 && h("h2", {}, "Recent"),
     state.me.messages.length > 0 && h("div", { class: "card" }, state.me.messages.map((m) => h("div", { class: "message" },
       h("div", {}, m.text),
@@ -384,7 +384,7 @@ function musicPage() {
   const { devices, rooms } = state.me;
   const m = state.music;
   const online = devices.filter((d) => d.online);
-  if (!devices.length) return h("section", {}, h("h1", {}, "Music"), h("div", { class: "card quiet" }, "Add a Nook first."));
+  if (!devices.length) return h("section", {}, h("h1", {}, "Music"), h("div", { class: "card quiet" }, "Add a Nook first"));
 
   // Where songs go: a Nook, a room, or every Nook. The first Nook that's online until something's picked.
   const places = [
@@ -432,7 +432,7 @@ function nowPlaying(d) {
     onchange: (e) => send({ action: "volume", level: Number(e.target.value) }) });
   return h("div", { class: "card player" },
     who,
-    h("div", { class: "row", style: "margin-top:10px" }, art,
+    h("div", { class: "row", style: "margin-top:12px" }, art,
       h("div", { class: "grow" },
         h("div", { class: "title" }, p.title),
         h("div", { class: "quiet small" }, [p.artist, p.source].filter(Boolean).join(" · ")))),
@@ -489,7 +489,7 @@ function results() {
     h("div", { class: "grow" }, h("div", { class: "title" }, `Play “${m.q}”`), h("div", { class: "quiet small" }, "Playlists, genres, radio stations…")));
   return h("div", { class: "results", role: "list", "aria-label": "Results" },
     anything,
-    m.results.length === 0 && h("p", { class: "quiet" }, "Nothing found."),
+    m.results.length === 0 && h("p", { class: "quiet" }, "Nothing found"),
     m.results.map((r) => {
       if (r.kind === "artist") return h("button", { class: "result", role: "listitem", onclick: play({ action: "play", artist: r.artist }, r.artist) },
         h("div", { class: "art round-art" }, r.artist.slice(0, 1)),
@@ -528,9 +528,9 @@ function accountPage() {
       h("button", { class: "danger", onclick: async () => {
         const password = prompt("To delete your account and everything in it, type your password.");
         if (!password) return;
-        try { await api("DELETE", "/api/account", { password }); state.me = null; render(); toast("Your account is deleted."); } catch (e) { toast(e.message); }
+        try { await api("DELETE", "/api/account", { password }); state.me = null; render(); toast("Your account is deleted"); } catch (e) { toast(e.message); }
       } }, "Delete my account")),
-    h("p", { class: "quiet small", style: "margin-top:30px" }, "Nook is free software. ", h("a", { href: "https://github.com/TB5776/nook" }, "Source code"), "."));
+    h("p", { class: "quiet small", style: "margin-top:32px" }, "Nook is free software. ", h("a", { href: "https://github.com/TB5776/nook" }, "Source code"), "."));
 }
 
 load();

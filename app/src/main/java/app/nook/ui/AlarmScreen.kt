@@ -102,7 +102,7 @@ fun DawnScreen(alarm: Alarm, prefs: Preferences, onAwake: () -> Unit, onClose: (
             Text(now.show(if (prefs.clock.twentyFourHour) "H:mm" else "h:mm"), style = clockStyle(260.dp, 600, ink), softWrap = false)
             Text("Alarm at ${alarm.time.show(prefs.clock.twentyFourHour)}", Modifier.padding(top = 16.dp), color = ink, fontSize = 24.sp, fontWeight = FontWeight.Medium)
         }
-        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp).height(68.dp).clip(RoundedCornerShape(34.dp)).background(if (progress < 0.68f) Color.Black.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.45f))
+        Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp).height(68.dp).clip(RoundedCornerShape(36.dp)).background(if (progress < 0.68f) Color.Black.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.45f))
             .clickable(onClick = onAwake).padding(horizontal = 36.dp), Alignment.Center) { Text("I’m awake", color = ink, fontSize = 22.sp, fontWeight = FontWeight.Medium) }
     }
 }
@@ -139,11 +139,11 @@ fun MorningScreen(app: NookApp, onAllowCalendar: () -> Unit, onClose: () -> Unit
                         SkyIcon(w.sky, night, Modifier.size(104.dp))
                         Column(Modifier.weight(1f)) {
                             Text("${w.temperature}°", style = clockStyle(76.dp, 600, Color.White))
-                            Text("Today: ${w.today.sky.label(true).lowercase()}, ${w.today.low}° to ${w.today.high}°", Modifier.padding(top = 6.dp), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium)
+                            Text("Today: ${w.today.sky.label(true).lowercase()}, ${w.today.low}° to ${w.today.high}°", Modifier.padding(top = 8.dp), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Medium)
                             Text("${w.today.rainChance}% chance of rain", color = Color.White, fontSize = 20.sp)
                         }
                     }
-                } ?: Text(if (prefs.city.isEmpty()) "Set your town in settings to see the weather here." else "The weather isn’t available right now.", color = Palette.Quiet, fontSize = 20.sp)
+                } ?: Text(if (prefs.city.isEmpty()) "Set your town in settings to see the weather here" else "The weather isn’t available right now", color = Palette.Quiet, fontSize = 20.sp)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
                 Text("Today’s events", fontFamily = DisplayFont, fontSize = 26.sp, fontWeight = FontWeight.Medium)
@@ -154,7 +154,7 @@ fun MorningScreen(app: NookApp, onAllowCalendar: () -> Unit, onClose: () -> Unit
                         FilledTonalButton(onAllowCalendar, Modifier.height(56.dp)) { Text("Show my calendar", fontSize = 18.sp) }
                     }
                     today == null -> Text("There’s no calendar on this device. Add your account in Android’s settings to see your events here.", color = Palette.Quiet, fontSize = 20.sp, lineHeight = 28.sp)
-                    today.isEmpty() -> Text("Nothing on today.", color = Palette.Quiet, fontSize = 20.sp)
+                    today.isEmpty() -> Text("Nothing on today", color = Palette.Quiet, fontSize = 20.sp)
                     else -> today.forEach { Happening(it, now, prefs.clock.twentyFourHour) }
                 }
             }

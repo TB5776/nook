@@ -15,6 +15,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONException
 import org.json.JSONObject
 import java.io.File
@@ -75,26 +77,41 @@ class Updater(private val context: Context, private val source: () -> String) {
 
     /**
      * Looks for an update and, if there is one, fetches and installs it. [auto] is the quiet background run, which
-     * only downloads over Wi-Fi so it never spends mobile data by itself.
+     * only downloads over Wi-Fi so it never spends mobile data by itself. [onStep] hears what it's doing, for a
+     * status line: the download takes a while, so it's told how far along it is.
      */
-    suspend fun update(auto: Boolean): Result {
+    suspend fun update(auto: Boolean, onStep: (String) -> Unit = {}): Result =
+        // One at a time: the start-up check and a tap on Check now would otherwise share one download file, and one
+        // could delete it while the other was still checking it. A second one waits, then finds it's up to date.
+        running.withLock { updateNow(auto, onStep) }
+
+    private suspend fun updateNow(auto: Boolean, onStep: (String) -> Unit): Result {
         val base = source().trim().trimEnd('/')
         if (base.isEmpty()) return Result.NoSource
         if (!mayInstall()) return Result.NeedsPermission
         val release = check() ?: return Result.UpToDate
         if (auto && !onWifi()) return Result.Offline
         val file = try {
-            download("$base/$APK")
+            onStep("Downloading version ${release.versionName}\u2026")
+            download("$base/$APK") { percent -> onStep("Downloading version ${release.versionName}\u2026 $percent%") }
         } catch (e: IOException) {
             Log.w("Nook", "Couldn't download the update: ${e.message}")
             return Result.Offline
         }
         try {
-            if (sha256(file) != release.sha256.lowercase()) {
+            onStep("Checking the download\u2026")
+            // Hashing a few hundred megabytes takes a while, so never on the main thread.
+            val (hash, signer) = try {
+                withContext(Dispatchers.IO) { sha256(file) to sameSigner(file) }
+            } catch (e: IOException) {
+                Log.w("Nook", "Couldn't read the update back: ${e.message}")
+                return Result.Offline
+            }
+            if (hash != release.sha256.lowercase()) {
                 Log.w("Nook", "The update didn't match its checksum, so it wasn't installed")
                 return Result.Offline
             }
-            if (!sameSigner(file)) {
+            if (!signer) {
                 Log.w("Nook", "The update was signed by someone else, so it wasn't installed")
                 return Result.Offline
             }
@@ -106,7 +123,7 @@ class Updater(private val context: Context, private val source: () -> String) {
     }
 
     /** Streams the download straight to a file, so the big APK never has to sit in memory at once. */
-    private suspend fun download(url: String): File = withContext(Dispatchers.IO) {
+    private suspend fun download(url: String, onPercent: (Int) -> Unit = {}): File = withContext(Dispatchers.IO) {
         val target = File(context.cacheDir, "update.apk")
         val connection = URL(url).openConnection() as HttpURLConnection
         try {
@@ -114,7 +131,22 @@ class Updater(private val context: Context, private val source: () -> String) {
             connection.readTimeout = 30_000
             connection.setRequestProperty("User-Agent", "Nook smart display")
             if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
-            connection.inputStream.use { input -> target.outputStream().use { out -> input.copyTo(out, 64 * 1024) } }
+            val size = connection.contentLengthLong
+            connection.inputStream.use { input ->
+                target.outputStream().use { out ->
+                    val buffer = ByteArray(64 * 1024)
+                    var got = 0L
+                    var told = -1
+                    while (true) {
+                        val n = input.read(buffer)
+                        if (n < 0) break
+                        out.write(buffer, 0, n)
+                        got += n
+                        // Once per whole percent, not for every piece.
+                        if (size > 0) (got * 100 / size).toInt().let { if (it != told) { told = it; onPercent(it) } }
+                    }
+                }
+            }
         } catch (e: IOException) {
             target.delete()
             throw e
@@ -200,6 +232,8 @@ class Updater(private val context: Context, private val source: () -> String) {
     }
 
     companion object {
+        /** Held while an update runs, across every Updater. */
+        private val running = Mutex()
         private val busy = MutableStateFlow(false)
 
         /**

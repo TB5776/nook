@@ -33,7 +33,7 @@ fun CloudCards(cloud: Cloud, modifier: Modifier) {
         AnimatedVisibility(status.claimBy != null, enter = slideInVertically() + fadeIn(), exit = slideOutVertically() + fadeOut()) {
             Card {
                 Text("Add this Nook to an account?", fontSize = 24.sp, fontWeight = FontWeight.Medium)
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(8.dp))
                 Text("${status.claimBy ?: ""} asked from a phone on this Wi‑Fi. They'll be able to change its settings, send it photos and messages.",
                     fontSize = 18.sp, color = Palette.Quiet, lineHeight = 24.sp)
                 Spacer(Modifier.height(16.dp))

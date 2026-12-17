@@ -107,7 +107,7 @@ internal fun Island(segments: List<Segment>, actions: IslandActions, open: Mutab
     val now by produceState(System.currentTimeMillis()) { while (true) { value = System.currentTimeMillis(); delay(1_000 - value % 1_000) } }
     val shown = if (animated || opened == null) segments else listOf(opened)
     val growth = shown.map { segment ->
-        key(segment.key) { animateFloatAsState(if (segment === opened) 1f else 0f, if (animated) spring(0.86f, 420f) else snap(), label = "growth") }
+        key(segment.key) { animateFloatAsState(if (segment === opened) 1f else 0f, if (animated) spring(1f, 420f) else snap(), label = "growth") }
     }
 
     Layout({
@@ -155,12 +155,12 @@ private fun Blob(
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     val arrived = remember { Animatable(0.8f) }
-    LaunchedEffect(Unit) { arrived.animateTo(1f, spring(0.7f, 500f)) }
+    LaunchedEffect(Unit) { arrived.animateTo(1f, spring(1f, 500f)) }
     val squeeze by animateFloatAsState(if (pressed) 0.96f else 1f, spring(0.6f, 700f), label = "press")
     val g = growth.value.coerceIn(0f, 1f)
     var small by remember { mutableStateOf(IntSize.Zero) }
-    val left = lerp(if (first) 39.dp else 13.dp, 42.dp, g)
-    val right = lerp(if (last) 39.dp else 13.dp, 42.dp, g)
+    val left = lerp(if (first) 40.dp else 12.dp, 44.dp, g)
+    val right = lerp(if (last) 40.dp else 12.dp, 44.dp, g)
     Box(
         Modifier.graphicsLayer { val s = squeeze * arrived.value; scaleX = s; scaleY = s; alpha = minOf((arrived.value - 0.8f) * 5, fade()).coerceIn(0f, 1f) }
             .clip(RoundedCornerShape(left, right, right, left)).background(Color.Black)
@@ -179,7 +179,7 @@ private fun Blob(
         // The card is scaled to whatever room there is, so nothing is ever cut off on the way.
         Layout({
             Box(Modifier.graphicsLayer { alpha = (1f - g * 4f).coerceIn(0f, 1f) }) {
-                if (g < 1f) Box(Modifier.height(78.dp).padding(start = if (first) 26.dp else 22.dp, end = if (last) 30.dp else 22.dp), Alignment.Center) { Closed(segment, now, alone) }
+                if (g < 1f) Box(Modifier.height(80.dp).padding(start = if (first) 28.dp else 24.dp, end = if (last) 32.dp else 24.dp), Alignment.Center) { Closed(segment, now, alone) }
             }
             if (open || g > 0f) Box {
                 if (segment is Segment.Music) MusicCard(segment.now, actions, onTouch)
@@ -207,8 +207,8 @@ private fun Blob(
 @Composable
 private fun Closed(segment: Segment, now: Long, alone: Boolean) = when (segment) {
     is Segment.Notice -> Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(R.drawable.ic_mic_off), null, Modifier.size(22.dp), tint = Palette.Accent)
-        Spacer(Modifier.width(10.dp))
+        Icon(painterResource(R.drawable.ic_mic_off), null, Modifier.size(24.dp), tint = Palette.Accent)
+        Spacer(Modifier.width(12.dp))
         Text(segment.text, Modifier.widthIn(max = 320.dp), fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     is Segment.Snoozed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -217,12 +217,12 @@ private fun Closed(segment: Segment, now: Long, alone: Boolean) = when (segment)
     }
     is Segment.Music -> Row(verticalAlignment = Alignment.CenterVertically) {
         // Side by side there's only room for the words.
-        if (alone) { Cover(segment.now.art, Modifier.size(54.dp).clip(RoundedCornerShape(10.dp))); Spacer(Modifier.width(14.dp)) }
+        if (alone) { Cover(segment.now.art, Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))); Spacer(Modifier.width(16.dp)) }
         Column(Modifier.widthIn(max = if (alone) 340.dp else 260.dp)) {
             Line(segment.now.title, if (segment.now.playing || segment.now.loading) Palette.Ink else Palette.Quiet, 21, FontWeight.Medium)
             Line(segment.now.artist.ifEmpty { segment.now.source }, Palette.Quiet, 18, FontWeight.Normal)
         }
-        if (alone) { Spacer(Modifier.width(22.dp)); Bars(segment.now) }
+        if (alone) { Spacer(Modifier.width(24.dp)); Bars(segment.now) }
     }
     is Segment.Scheduled -> Column(Modifier.widthIn(min = 64.dp, max = 260.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         val item = segment.item
@@ -243,10 +243,10 @@ private fun Line(text: String, color: Color, size: Int, weight: FontWeight) =
 
 @Composable
 private fun MusicCard(music: NowPlaying, actions: IslandActions, onTouch: () -> Unit) = Column(
-    Modifier.width(580.dp).padding(start = 30.dp, top = 28.dp, end = 30.dp, bottom = 18.dp),
+    Modifier.width(580.dp).padding(start = 32.dp, top = 28.dp, end = 32.dp, bottom = 20.dp),
 ) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
-        Cover(music.art, Modifier.size(96.dp).clip(RoundedCornerShape(18.dp)))
+        Cover(music.art, Modifier.size(96.dp).clip(RoundedCornerShape(20.dp)))
         Column(Modifier.weight(1f)) {
             Line(music.title, Palette.Ink, 25, FontWeight.Medium)
             if (music.artist.isNotEmpty()) Line(music.artist, Palette.Ink, 21, FontWeight.Normal)
@@ -254,7 +254,7 @@ private fun MusicCard(music: NowPlaying, actions: IslandActions, onTouch: () -> 
         }
         Bars(music)
     }
-    Spacer(Modifier.height(18.dp))
+    Spacer(Modifier.height(20.dp))
     if (music.duration > 0) ProgressLine(music, actions.player, onTouch)
     else Text(if (music.loading) "Connecting" else if (!music.live) "" else if (music.playing) "Live" else "Paused",
         Modifier.align(Alignment.CenterHorizontally), color = Palette.Accent, fontSize = 17.sp, fontWeight = FontWeight.Medium)
@@ -273,8 +273,8 @@ private fun Control(icon: Int, name: String, size: Int, onClick: () -> Unit) =
 
 @Composable
 private fun TimerBar(item: Item, now: Long, actions: IslandActions, onTouch: () -> Unit) = Row(
-    Modifier.width(460.dp).height(86.dp).padding(start = 14.dp, end = 32.dp),
-    Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+    Modifier.width(460.dp).height(88.dp).padding(start = 16.dp, end = 32.dp),
+    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     val colour = if (item.paused) Palette.Quiet else Palette.Accent
     if (!item.ringing) Round(if (item.paused) R.drawable.ic_play else R.drawable.ic_pause, if (item.paused) "Resume" else "Pause", Palette.Accent, Palette.Accent.copy(alpha = 0.24f)) {
@@ -284,7 +284,7 @@ private fun TimerBar(item: Item, now: Long, actions: IslandActions, onTouch: () 
     Round(R.drawable.ic_close, "Cancel timer", Palette.Ink, Palette.Raised) { actions.onDismiss(item.id) }
     Row(Modifier.weight(1f), Arrangement.End) {
         Text(item.title(), Modifier.weight(1f, fill = false).alignByBaseline(), color = colour, fontSize = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.width(10.dp))
+        Spacer(Modifier.width(12.dp))
         Text(if (item.ringing) "Done" else countdown(item.left(now)), Modifier.alignByBaseline(), color = colour, fontSize = 42.sp, maxLines = 1, softWrap = false,
             style = TextStyle(fontFamily = DisplayFont, fontWeight = FontWeight.Normal, fontFeatureSettings = "tnum"))
     }
@@ -292,7 +292,7 @@ private fun TimerBar(item: Item, now: Long, actions: IslandActions, onTouch: () 
 
 @Composable
 private fun Round(icon: Int, name: String, tint: Color, fill: Color, onClick: () -> Unit) =
-    Box(Modifier.size(58.dp).clip(CircleShape).background(fill).clickable(onClickLabel = name, onClick = onClick), Alignment.Center) {
+    Box(Modifier.size(60.dp).clip(CircleShape).background(fill).clickable(onClickLabel = name, onClick = onClick), Alignment.Center) {
         Icon(painterResource(icon), name, Modifier.size(28.dp), tint = tint)
     }
 
@@ -306,7 +306,7 @@ private fun Bars(now: NowPlaying) {
         while (now.playing) { delay(80); phase.floatValue += 0.42f }
     }
     val lively by animateFloatAsState(if (now.playing) 1f else 0f, label = "bars")
-    Canvas(Modifier.size(30.dp, 28.dp)) {
+    Canvas(Modifier.size(32.dp, 28.dp)) {
         val wide = size.width / 7.6f
         repeat(4) { i ->
             val wave = 0.55f + 0.28f * sin(phase.floatValue * (1.1f + i * 0.23f) + i * 1.9f) + 0.17f * sin(phase.floatValue * 2.3f + i)
@@ -328,9 +328,9 @@ private fun vivid(art: Bitmap): Color {
 @Composable
 internal fun Talk(talk: Conversation, onDismiss: () -> Unit) = AlwaysDark {
     Box(Modifier.clip(RoundedCornerShape(32.dp)).background(Color.Black).clickable(onClickLabel = "Dismiss", onClick = onDismiss)
-        .padding(horizontal = 26.dp, vertical = 16.dp).widthIn(max = 600.dp)) {
+        .padding(horizontal = 28.dp, vertical = 16.dp).widthIn(max = 600.dp)) {
         if (talk.phase == Phase.REPLYING) Text(talk.reply, fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium, maxLines = 6, overflow = TextOverflow.Ellipsis)
-        else Row(Modifier, Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
+        else Row(Modifier, Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
             Ripple(fast = talk.phase == Phase.LISTENING)
             Text(talk.heard.ifEmpty { "Listening" }, fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Medium,
                 color = if (talk.heard.isEmpty()) Palette.Quiet else Palette.Ink, maxLines = 3)

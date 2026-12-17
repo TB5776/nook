@@ -60,8 +60,8 @@ fun TimerScreen(items: List<Item>, wanted: Long?, onFocus: (Long) -> Unit, onPau
                 Button({ ringing.forEach { onDismiss(it.id) } }, Modifier.size(440.dp, 88.dp)) { Text("Stop", fontSize = 28.sp, fontWeight = FontWeight.Medium) }
                 Text("Or say “Hey Nook, stop”", color = Palette.Quiet, fontSize = 20.sp)
             } else Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                FilledTonalButton({ onDismiss(item.id) }, Modifier.size(210.dp, 88.dp)) { Text("Cancel", fontSize = 26.sp, fontWeight = FontWeight.Medium) }
-                Button({ onPause(item.id, !item.paused) }, Modifier.size(210.dp, 88.dp)) { Text(if (item.paused) "Resume" else "Pause", fontSize = 26.sp, fontWeight = FontWeight.Medium) }
+                FilledTonalButton({ onDismiss(item.id) }, Modifier.size(212.dp, 88.dp)) { Text("Cancel", fontSize = 26.sp, fontWeight = FontWeight.Medium) }
+                Button({ onPause(item.id, !item.paused) }, Modifier.size(212.dp, 88.dp)) { Text(if (item.paused) "Resume" else "Pause", fontSize = 26.sp, fontWeight = FontWeight.Medium) }
             }
         }
         val others = timers.filter { it.id != item.id }
@@ -76,10 +76,10 @@ fun TimerScreen(items: List<Item>, wanted: Long?, onFocus: (Long) -> Unit, onPau
 @Composable
 private fun Ring(item: Item, now: Long) {
     val fraction = if (item.ringing || item.length <= 0) 0f else (item.left(now).toFloat() / item.length).coerceIn(0f, 1f)
-    val left by animateFloatAsState(fraction, tween(400), label = "left")
+    val left by animateFloatAsState(fraction, tween(400, easing = Settle), label = "left")
     val line = Palette.Line
     val accent = if (item.paused) Palette.Quiet else Palette.Accent
-    val pulse = if (item.ringing) rememberInfiniteTransition(label = "pulse").animateFloat(1f, 0.55f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulse") else null
+    val pulse = if (item.ringing) rememberInfiniteTransition(label = "pulse").animateFloat(1f, 0.55f, infiniteRepeatable(tween(700, easing = Settle), RepeatMode.Reverse), label = "pulse") else null
     Box(
         Modifier.height(232.dp).widthIn(min = 520.dp)
             .then(if (pulse != null) Modifier.graphicsLayer { alpha = pulse.value }.background(Palette.Accent, CircleShape) else Modifier.drawBehind {

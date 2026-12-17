@@ -32,6 +32,9 @@ class Player(private val app: NookApp) {
     private val audio = app.getSystemService(AudioManager::class.java)
     private val state = MutableStateFlow<NowPlaying?>(null)
     val now = state.asStateFlow()
+
+    /** Debug builds only, from SayReceiver: shows a song as playing, so the player and lyrics can be tried out. */
+    internal fun pretend(now: NowPlaying?) { state.value = now }
     val radio = Radio(app) { publish() }
 
     private val followed = mutableMapOf<MediaSession.Token, Pair<MediaController, MediaController.Callback>>()

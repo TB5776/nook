@@ -75,16 +75,16 @@ fun FacePicker(data: FaceData, current: String, onLook: (ClockLook) -> Unit, onP
                 }
             }
             val shown = Faces.all[pager.currentPage]
-            Row(around.width(width).padding(top = 18.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Row(around.width(width).padding(top = 20.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text(shown.name, fontSize = 26.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                 Button({ onPick(shown) }, Modifier.height(56.dp)) { Text("Use this face", fontSize = 18.sp) }
             }
-            Column(around.padding(top = 18.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
+            Column(around.padding(top = 20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {
                 if (shown == PhotoFace) Row(horizontalArrangement = Arrangement.spacedBy(40.dp)) {
                     Choices(ClockSize.entries, look.size, { it.label }) { onLook(look.copy(size = it)) }
                     Choices(ClockPlace.entries, look.place.takeIf { look.x == null }, { it.label }) { onLook(look.copy(place = it, x = null, y = null)) }
                 }
-                if (shown == PhotoFace) Text("Or drag the clock in the picture to put it anywhere.", color = Palette.Quiet, fontSize = 17.sp)
+                if (shown == PhotoFace) Text("Or drag the clock in the picture to put it anywhere", color = Palette.Quiet, fontSize = 17.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(36.dp), verticalAlignment = Alignment.CenterVertically) {
                     Toggle("24-hour clock", look.twentyFourHour) { onLook(look.copy(twentyFourHour = it)) }
                     if (shown == PhotoFace) {

@@ -5,6 +5,14 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import android.os.Build
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -101,7 +109,7 @@ private fun Loaded(now: NowPlaying, player: Player) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     Box(Modifier.fillMaxSize().padding(top = 16.dp)) {
         AnimatedContent(side, Modifier.fillMaxSize().padding(start = wide + 64.dp), label = "side",
-            transitionSpec = { fadeIn(tween(260, 90)) togetherWith fadeOut(tween(140)) }) { shown ->
+            transitionSpec = { fadeIn(tween(260, 90, Settle)) togetherWith fadeOut(tween(140, easing = Settle)) }) { shown ->
             Column(Modifier.fillMaxSize().padding(top = 84.dp)) {
                 when (shown) {
                     Side.LYRICS -> Words(now, lyrics.orEmpty(), player)
@@ -120,7 +128,7 @@ private fun Loaded(now: NowPlaying, player: Player) {
             Spacer(Modifier.height(20.dp))
             Text(now.title, fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 32.sp, lineHeight = 38.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (now.byline.isNotEmpty()) Text(now.byline, Modifier.padding(top = 2.dp), color = Palette.Quiet, fontSize = 22.sp, lineHeight = 28.sp, maxLines = if (now.live) 2 else 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(12.dp))
             if (now.live) Text(if (now.loading) "Connecting" else if (now.playing) "Live" else "Paused", color = Palette.Accent, fontSize = 20.sp, fontWeight = FontWeight.Medium)
             else if (now.duration > 0) Progress(now, player)
             Spacer(Modifier.height(8.dp))
@@ -168,10 +176,10 @@ private fun Backdrop(art: Bitmap) {
             b
         }
     }
-    Crossfade(soft, animationSpec = tween(700), label = "backdrop") { picture ->
+    Crossfade(soft, animationSpec = tween(700, easing = Settle), label = "backdrop") { picture ->
         if (picture != null) Image(picture.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High)
     }
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.76f)))))
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.32f), Color.Black.copy(alpha = 0.64f)))))
 }
 
 /** Where the track has got to, refreshed often enough for the lyrics to land on time. */
@@ -195,7 +203,7 @@ private fun Progress(now: NowPlaying, player: Player) = Column {
 
 /** On one line, with what's left rather than the length. */
 @Composable
-internal fun ProgressLine(now: NowPlaying, player: Player, onTouch: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+internal fun ProgressLine(now: NowPlaying, player: Player, onTouch: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
     var shown by remember { mutableLongStateOf(0L) }
     val style = androidx.compose.ui.text.TextStyle(fontFamily = TextFont, fontFeatureSettings = "tnum")
     Text(clock(shown), color = Palette.Quiet, fontSize = 16.sp, style = style)
@@ -224,10 +232,27 @@ private fun Scrubber(now: NowPlaying, player: Player, modifier: Modifier, height
 
 private fun clock(ms: Long) = (ms / 1000).let { s -> if (s >= 3600) "%d:%02d:%02d".format(s / 3600, s / 60 % 60, s % 60) else "%d:%02d".format(s / 60, s % 60) }
 
+/** Where the track has got to, every frame while it plays, so a line can light up word by word. */
+@Composable
+private fun smoothPosition(now: NowPlaying): Long {
+    val latest by rememberUpdatedState(now)
+    return produceState(now.position(), now.track, now.playing) {
+        while (true) {
+            if (latest.playing) withFrameMillis { } else delay(200)
+            value = latest.position()
+        }
+    }.value
+}
+
+/**
+ * Lyrics, like a sing-along: the line being sung lights up word by word, the rest sit back, dimmer and softer the
+ * further away they are. Lines in brackets are the backing vocals, so they're smaller. Tap a line to go to it.
+ */
 @Composable
 private fun ColumnScope.Words(now: NowPlaying, lines: List<LyricLine>, player: Player) {
     val timed = lines.any { it.at != null }
-    val current = if (timed) Lyrics.current(lines, position(now) + 250) else -1
+    val at = if (timed) smoothPosition(now) + 250 else 0L
+    val current = if (timed) Lyrics.current(lines, at) else -1
     val list = rememberLazyListState()
     LaunchedEffect(lines) { list.scrollToItem(0) }
     LaunchedEffect(current) {
@@ -235,17 +260,51 @@ private fun ColumnScope.Words(now: NowPlaying, lines: List<LyricLine>, player: P
         if (current < 0 || list.isScrollInProgress) return@LaunchedEffect
         val info = list.layoutInfo
         val height = info.viewportEndOffset - info.viewportStartOffset
-        list.animateScrollToItem(current, -(height * 0.32f).roundToInt())
+        list.animateScrollToItem(current, -(height * 0.24f).roundToInt())
     }
-    LazyColumn(Modifier.weight(1f).fadesAtEdges(), list, contentPadding = PaddingValues(top = 40.dp, bottom = 220.dp), verticalArrangement = Arrangement.spacedBy(if (timed) 16.dp else 8.dp)) {
+    LazyColumn(Modifier.weight(1f).fadesAtEdges(), list, contentPadding = PaddingValues(top = 40.dp, bottom = 240.dp), verticalArrangement = Arrangement.spacedBy(if (timed) 28.dp else 12.dp)) {
         itemsIndexed(lines) { i, line ->
-            val colour by animateColorAsState(if (!timed || i == current) Color.White else Color.White.copy(alpha = 0.42f), tween(300), label = "line")
-            Text(line.text.ifEmpty { if (timed) "♪" else "" }, color = colour, fontFamily = DisplayFont, fontWeight = if (timed) FontWeight.Medium else FontWeight.Medium,
-                fontSize = if (timed) 34.sp else 24.sp, lineHeight = if (timed) 42.sp else 32.sp,
-                modifier = if (line.at != null && now.canSeek) Modifier.fillMaxWidth().clickable { player.seek(line.at) } else Modifier.fillMaxWidth())
+            val seek = if (line.at != null && now.canSeek) Modifier.clickable { player.seek(line.at) } else Modifier
+            if (!timed) {
+                Text(line.text, seek.fillMaxWidth(), color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 28.sp, lineHeight = 36.sp)
+                return@itemsIndexed
+            }
+            val start = line.at ?: 0L
+            // Sung across the time to the next line, but no slower than people sing, so a pause after it stays a pause.
+            val next = lines.getOrNull(i + 1)?.at ?: (start + 6_000)
+            val span = minOf(next - start, maxOf(1_500L, line.text.length * 110L)).coerceAtLeast(1)
+            val sung = when {
+                i < current -> 1f
+                i > current -> 0f
+                else -> ((at - start).toFloat() / span).coerceIn(0f, 1f)
+            }
+            Sung(line.text, i == current, sung, kotlin.math.abs(i - current), seek.fillMaxWidth())
         }
-        item { Text("Lyrics from LRCLIB", Modifier.padding(top = 20.dp), color = Palette.Quiet, fontSize = 15.sp) }
+        item { Text("Lyrics from LRCLIB", Modifier.padding(top = 24.dp), color = Color.White.copy(alpha = 0.5f), fontSize = 16.sp) }
     }
+}
+
+private val Unsung = Color.White.copy(alpha = 0.34f)
+
+@Composable
+private fun Sung(text: String, current: Boolean, sung: Float, distance: Int, modifier: Modifier) {
+    val aside = text.length > 2 && text.startsWith("(") && text.endsWith(")")
+    // A gap in the singing: three dots that fill in as it goes.
+    val shown = text.ifEmpty { "\u2022 \u2022 \u2022" }
+    val lift by animateFloatAsState(if (current) 1f else 0f, tween(400, easing = Settle), label = "lift")
+    val words = if (!current) AnnotatedString(shown) else buildAnnotatedString {
+        // Lit up to here, with a soft edge a few letters wide rather than a hard cut.
+        val lit = sung * (shown.length + 3)
+        shown.forEachIndexed { k, c -> withStyle(SpanStyle(color = lerp(Unsung, Color.White, ((lit - k) / 3f).coerceIn(0f, 1f)))) { append(c) } }
+    }
+    Text(
+        words, modifier
+            .graphicsLayer { alpha = if (current) 1f else (1f - distance * 0.12f).coerceAtLeast(0.5f) }
+            .then(if (current || Build.VERSION.SDK_INT < 31) Modifier else Modifier.blur((minOf(distance, 4) * 1.5f).dp)),
+        color = if (current) Color.White else lerp(Unsung, Color.White.copy(alpha = 0.5f), lift),
+        fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold,
+        fontSize = if (aside) 30.sp else 44.sp, lineHeight = if (aside) 38.sp else 52.sp,
+    )
 }
 
 private fun Modifier.fadesAtEdges() = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {
@@ -257,8 +316,8 @@ private fun Modifier.fadesAtEdges() = graphicsLayer { compositingStrategy = Comp
 private fun ColumnScope.Queue(now: NowPlaying, player: Player) = LazyColumn(Modifier.weight(1f).fadesAtEdges(), contentPadding = PaddingValues(top = 32.dp, bottom = 100.dp)) {
     items(now.upNext, key = { it.id }) { track ->
         val art by produceState(track.art, track.art, track.artAddress) { value = track.art ?: track.artAddress?.let { player.thumbnail(it) } }
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { player.playQueued(track.id) }.padding(10.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
-            Cover(art, Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)))
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { player.playQueued(track.id) }.padding(12.dp), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
+            Cover(art, Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)))
             Column {
                 Text(track.title, fontSize = 22.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (track.byline.isNotEmpty()) Text(track.byline, color = Palette.Quiet, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

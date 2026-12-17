@@ -67,8 +67,8 @@ fun SettingsScreen(app: NookApp, start: Section, onPreviewVoice: () -> Unit, onF
 
     Row(Modifier.fillMaxSize().background(Palette.Ground).blocksTouches().imePadding()) {
         // A share of the width rather than a fixed one, so the content keeps room when the size slider is turned up.
-        Column(Modifier.fillMaxWidth(0.3f).widthIn(max = 290.dp).fillMaxHeight().padding(start = 28.dp, top = 36.dp).selectableGroup(), Arrangement.spacedBy(6.dp)) {
-            PanelTitle("Settings", Modifier.padding(start = 20.dp, top = 8.dp, bottom = 18.dp))
+        Column(Modifier.fillMaxWidth(0.3f).widthIn(max = 292.dp).fillMaxHeight().padding(start = 28.dp, top = 36.dp).selectableGroup(), Arrangement.spacedBy(8.dp)) {
+            PanelTitle("Settings", Modifier.padding(start = 20.dp, top = 8.dp, bottom = 20.dp))
             Section.entries.forEach {
                 val chosen = it == section
                 Box(
@@ -114,13 +114,13 @@ private fun Display(app: NookApp, onFaces: () -> Unit, onPickPhotos: () -> Unit)
             }
         }
     }
-    Field("Theme", "Automatic is light by day and dark after sunset.") {
+    Field("Theme", "Automatic is light by day and dark after sunset") {
         Choices(ThemeChoice.entries, prefs.theme, { it.label }) { choice -> app.settings.change { it.copy(theme = choice) } }
     }
     Field("Clock face", "Change the face, and the size, position and details of the clock. You can also hold down on the clock.") {
         FilledTonalButton(onFaces, Modifier.height(56.dp)) { Text("Customise clock", fontSize = 18.sp) }
     }
-    Field("Background photos", if (prefs.photos.isEmpty()) "None chosen, so a drawn scene is shown." else "${prefs.photos.size} chosen, changing every ten minutes.") {
+    Field("Background photos", if (prefs.photos.isEmpty()) "None chosen, so a drawn scene is shown" else "${prefs.photos.size} chosen, changing every ten minutes.") {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             FilledTonalButton(onPickPhotos, Modifier.height(56.dp)) { Text("Choose photos", fontSize = 18.sp) }
             if (prefs.photos.isNotEmpty()) TextButton({ app.settings.change { it.copy(photos = emptyList()) } }, Modifier.height(56.dp)) { Text("Remove all", fontSize = 18.sp) }
@@ -168,10 +168,10 @@ private fun AlarmsSection(app: NookApp) {
                 TimeStep("From", prefs.nightFrom, prefs.clock.twentyFourHour) { t -> app.settings.change { it.copy(nightFrom = t) } }
                 TimeStep("Until", prefs.nightTo, prefs.clock.twentyFourHour) { t -> app.settings.change { it.copy(nightTo = t) } }
             }
-            if (prefs.night == NightWhen.SUNSET && prefs.city.isEmpty()) Text("Set your town under Display, so Nook knows when the sun sets.", fontSize = 18.sp)
+            if (prefs.night == NightWhen.SUNSET && prefs.city.isEmpty()) Text("Set your town under Display, so Nook knows when the sun sets", fontSize = 18.sp)
         }
     }
-    Field("Night brightness", "How bright the night clock is.") {
+    Field("Night brightness", "How bright the night clock is") {
         BarSlider("Night brightness", R.drawable.ic_brightness, prefs.nightBrightness) { v -> app.settings.change { it.copy(nightBrightness = v) } }
     }
 }
@@ -188,7 +188,7 @@ private fun TimeStep(name: String, time: LocalTime, twentyFourHour: Boolean, onC
 private fun AssistantSection(app: NookApp, key: String, onKey: (String) -> Unit, onPreviewVoice: () -> Unit) {
     val context = LocalContext.current
     val prefs by app.settings.values.collectAsState()
-    Field("Microphone", "You can also hold down at the top of the home screen.") {
+    Field("Microphone", "You can also hold down at the top of the home screen") {
         Toggle(if (prefs.micMuted) "Off" else "Listening for “Hey Nook”", !prefs.micMuted) { on -> app.settings.change { it.copy(micMuted = !on) } }
     }
     val home by app.home.state.collectAsState()
@@ -225,7 +225,7 @@ private fun AssistantSection(app: NookApp, key: String, onKey: (String) -> Unit,
         problem?.let { Text(it, Modifier.padding(top = 12.dp), fontSize = 17.sp) }
     }
     NestSetup(app, prefs.nest)
-    Field("Doorbell", "What Nook does when somebody rings.") {
+    Field("Doorbell", "What Nook does when somebody rings") {
         Choices(Doorbell.entries, prefs.doorbell, { it.label }) { choice -> app.settings.change { it.copy(doorbell = choice) } }
     }
     Field("Gemini API key", "For open-ended questions. Create a free one at aistudio.google.com. It stays on this device.") {
@@ -239,7 +239,7 @@ private fun NestSetup(app: NookApp, saved: NestAccount) {
     val context = LocalContext.current
     val message by app.nest.message.collectAsState()
     val cameras by app.nest.devices.collectAsState()
-    Field("Nest cameras", if (saved.signedIn) "Connected through Google’s Device Access." else "Google only shares cameras through its Device Access programme, which costs \$5 once. Copy these from your project there.") {
+    Field("Nest cameras", if (saved.signedIn) "Connected through Google’s Device Access" else "Google only shares cameras through its Device Access programme, which costs \$5 once. Copy these from your project there.") {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (saved.signedIn) {
                 if (cameras.isNotEmpty()) Text(cameras.joinToString { it.name }, fontSize = 18.sp)
@@ -274,7 +274,7 @@ private fun Music(app: NookApp) {
     val context = LocalContext.current
     val prefs by app.settings.values.collectAsState()
     val allowed = onReturn { MusicListener.allowed(context) }
-    Field("See what’s playing", if (allowed) "Nook can show and control music from your other apps." else "Lets Nook show and control music from your other apps. Android calls this notification access, but Nook never reads your notifications.") {
+    Field("See what’s playing", if (allowed) "Nook can show and control music from your other apps" else "Lets Nook show and control music from your other apps. Android calls this notification access, but Nook never reads your notifications.") {
         FilledTonalButton({ open(context, Intent(SystemSettings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }, Modifier.height(56.dp)) {
             Text(if (allowed) "Change permission" else "Give permission", fontSize = 18.sp)
         }
@@ -291,21 +291,21 @@ private fun Music(app: NookApp) {
     }
     if (apps.any { PlayPresser.needed(it.packageName) }) {
         val pressing = onReturn { PlayPresser.allowed(context) }
-        Field("Press play in YouTube Music", if (pressing) "Nook starts the top result when you ask for a song or artist." else "YouTube Music only shows search results when Nook asks it to play something. Switch on Nook under Accessibility, and it will press play for you. Nook only uses this in YouTube Music, right after you ask.") {
+        Field("Press play in YouTube Music", if (pressing) "Nook starts the top result when you ask for a song or artist" else "YouTube Music only shows search results when Nook asks it to play something. Switch on Nook under Accessibility, and it will press play for you. Nook only uses this in YouTube Music, right after you ask.") {
             FilledTonalButton({ open(context, Intent(SystemSettings.ACTION_ACCESSIBILITY_SETTINGS)) }, Modifier.height(56.dp)) {
                 Text(if (pressing) "Change permission" else "Give permission", fontSize = 18.sp)
             }
         }
     }
     Field("Radio", "Say “play Capital FM” or “show me stations near me”. Stations come from radio-browser.info, and lyrics from lrclib.net.") {
-        if (prefs.city.isEmpty()) Text("Set your town under Display to find local stations.", fontSize = 18.sp)
-        else Text("Finding stations around ${prefs.city}.", fontSize = 18.sp)
+        if (prefs.city.isEmpty()) Text("Set your town under Display to find local stations", fontSize = 18.sp)
+        else Text("Finding stations around ${prefs.city}", fontSize = 18.sp)
     }
 }
 
 @Composable
 private fun ServiceRow(label: String, note: String?, packageName: String?, chosen: Boolean, onChoose: () -> Unit) = Row(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).selectable(chosen, role = Role.RadioButton, onClick = onChoose).padding(horizontal = 4.dp, vertical = 10.dp),
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).selectable(chosen, role = Role.RadioButton, onClick = onChoose).padding(horizontal = 4.dp, vertical = 12.dp),
     Arrangement.spacedBy(20.dp), Alignment.CenterVertically,
 ) {
     if (packageName != null) AppIcon(packageName, Modifier.size(48.dp)) else Spacer(Modifier.size(48.dp))
@@ -334,7 +334,7 @@ private fun WebApp(app: NookApp) {
                 leaving?.let { Text(it, color = Palette.Quiet, fontSize = 16.sp) }
             }
         }
-        Field("Connection", if (cloud.connected) "Connected." else "Not connected right now. Nook keeps trying.") {}
+        Field("Connection", if (cloud.connected) "Connected" else "Not connected right now. Nook keeps trying.") {}
         if (cloud.peers.size > 1) Field("Your Nooks", cloud.peers.joinToString("\n") { p -> if (p.room.isEmpty()) p.name else "${p.name}, ${p.room}" }) {}
         return
     }
@@ -374,7 +374,7 @@ private fun Device(app: NookApp) {
     var status by remember { mutableStateOf<String?>(null) }
     val canInstall = onReturn { updater.mayInstall() }
     Field("Updates", "Nook is version ${updater.versionName}. It can keep itself up to date from the web.") {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth().widthIn(max = 520.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Text("Update automatically over Wi\u2011Fi", fontSize = 18.sp)
                 Switch(prefs.autoUpdate, { on -> app.settings.change { it.copy(autoUpdate = on) } })
@@ -384,12 +384,12 @@ private fun Device(app: NookApp) {
                     if (!canInstall) open(context, Intent(SystemSettings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")))
                     else scope.launch {
                         status = "Checking\u2026"
-                        status = when (val r = updater.update(auto = false)) {
-                            is Updater.Result.UpToDate -> "You\u2019re on the latest version."
+                        status = when (val r = updater.update(auto = false) { step -> status = step }) {
+                            is Updater.Result.UpToDate -> "You\u2019re on the latest version"
                             is Updater.Result.Installing -> "Installing version ${r.release.versionName}\u2026"
-                            is Updater.Result.NeedsPermission -> "Allow Nook to install apps first."
+                            is Updater.Result.NeedsPermission -> "Allow Nook to install apps first"
                             is Updater.Result.Offline -> "Couldn\u2019t reach the updates. Try again when you\u2019re online."
-                            is Updater.Result.NoSource -> "No update source is set yet."
+                            is Updater.Result.NoSource -> "No update source is set yet"
                         }
                     }
                 }, Modifier.height(56.dp)) { Text(if (canInstall) "Check now" else "Allow installing", fontSize = 18.sp) }
@@ -398,7 +398,7 @@ private fun Device(app: NookApp) {
         }
     }
     val canDim = onReturn { SystemSettings.System.canWrite(context) }
-    Field("Brightness", if (canDim) "The brightness slider changes the whole device." else "The brightness slider only changes Nook. Give permission to let it change every app.") {
+    Field("Brightness", if (canDim) "The brightness slider changes the whole device" else "The brightness slider only changes Nook. Give permission to let it change every app.") {
         FilledTonalButton({ open(context, Intent(SystemSettings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${context.packageName}"))) }, Modifier.height(56.dp)) {
             Text(if (canDim) "Change permission" else "Give permission", fontSize = 18.sp)
         }
@@ -406,10 +406,10 @@ private fun Device(app: NookApp) {
     Field("Digital assistant", "Make Nook the assistant so it starts with the device and opens from the assistant gesture.") {
         FilledTonalButton({ open(context, Intent(SystemSettings.ACTION_VOICE_INPUT_SETTINGS)) }, Modifier.height(56.dp)) { Text("Choose assistant", fontSize = 18.sp) }
     }
-    Field("Home app", "Make Nook what you see when you press Home.") {
+    Field("Home app", "Make Nook what you see when you press Home") {
         FilledTonalButton({ open(context, Intent(SystemSettings.ACTION_HOME_SETTINGS)) }, Modifier.height(56.dp)) { Text("Choose home app", fontSize = 18.sp) }
     }
-    Field("Everything else", "Wi-Fi, Bluetooth, updates and installed apps.") {
+    Field("Everything else", "Wi-Fi, Bluetooth, updates and installed apps") {
         FilledTonalButton({ open(context, Intent(SystemSettings.ACTION_SETTINGS)) }, Modifier.height(56.dp)) { Text("Android settings", fontSize = 18.sp) }
     }
 }
@@ -427,7 +427,7 @@ private fun LauncherApps(app: NookApp) {
             Row(
                 Modifier.widthIn(max = 760.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).toggleable(on, role = Role.Switch) { add ->
                     app.settings.change { it.copy(launcherApps = if (add) it.launcherApps + other.packageName else it.launcherApps - other.packageName) }
-                }.padding(horizontal = 4.dp, vertical = 10.dp),
+                }.padding(horizontal = 4.dp, vertical = 12.dp),
                 Arrangement.spacedBy(20.dp), Alignment.CenterVertically,
             ) {
                 AppIcon(other.packageName, Modifier.size(48.dp))
