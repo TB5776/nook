@@ -40,6 +40,12 @@ class SayReceiver : BroadcastReceiver() {
         if (intent.getBooleanExtra("ring", false)) { (app.home.source as? DemoHome)?.rings?.tryEmit("11"); return }
         val assistant = NookService.current?.assistant ?: return
         assistant.onWake(byName = true)
-        assistant.onCommand(intent.getStringExtra("text").orEmpty())
+        val text = intent.getStringExtra("text").orEmpty()
+        // --ez slow true: says it the way a person would, a word at a time after a pause, so the screen can be watched.
+        if (!intent.getBooleanExtra("slow", false)) return assistant.onCommand(text)
+        val main = android.os.Handler(android.os.Looper.getMainLooper())
+        val words = text.split(" ")
+        words.indices.forEach { i -> main.postDelayed({ assistant.onPartial(words.take(i + 1).joinToString(" ")) }, 1_200L + i * 280L) }
+        main.postDelayed({ assistant.onCommand(text) }, 1_200L + words.size * 280L + 400L)
     }
 }

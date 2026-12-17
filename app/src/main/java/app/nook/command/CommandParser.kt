@@ -59,8 +59,8 @@ object CommandParser {
     private val fixed: List<Pair<Regex, Command>> = listOf(
         re("stop|stop it|be quiet|quiet|shut up|never mind|nevermind|cancel|dismiss|that's enough|enough") to Command.Stop,
         re("no|nope|no thanks|nah|nothing|nothing else|thanks|thank you|that's all|that's it|that is all|i'm good|i'm done|we're done|bye|goodbye|bye bye") to Command.Done,
-        re("good ?night|night night|i'm going to (?:bed|sleep)") to Command.GoodNight,
-        re("good morning|i'm (?:up|awake)") to Command.GoodMorning,
+        re("good ?night|night night|i'm going to (?:bed|sleep)|(?:you can )?go to sleep|(?:go to |turn on )?sleep mode|sleep|(?:it's )?(?:bedtime|time for bed)") to Command.GoodNight,
+        re("good morning|i'm (?:up|awake)|wake up") to Command.GoodMorning,
         re("(?:(?:turn|switch) on |start )?(?:the )?night (?:mode|clock)(?: on)?|(?:turn|switch) (?:the )?night (?:mode|clock) on") to Command.NightMode(true),
         re("(?:turn|switch) off (?:the )?night (?:mode|clock)|(?:turn |switch )?(?:the )?night (?:mode|clock) off|(?:stop|exit|end) night mode") to Command.NightMode(false),
         re("what time is it|what's the time|what is the time|what's the time is it|tell me the time|the time|time") to Command.TellTime,
