@@ -19,8 +19,8 @@ android {
         minSdk = 28
         // The Echo Show 8 ROM is Android 11 (API 30), so target exactly what we run on.
         targetSdk = 30
-        versionCode = 11
-        versionName = "0.6.4"
+        versionCode = 12
+        versionName = "0.6.5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }

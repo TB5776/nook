@@ -1,25 +1,37 @@
 package app.nook.ui
 
+import android.graphics.BlurMaskFilter
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.StaticLayout
+import android.text.TextPaint
+import android.text.style.ForegroundColorSpan
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.unit.TextUnit
+import kotlin.math.abs
 import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
+import android.os.SystemClock
 import androidx.compose.animation.core.animateFloatAsState
-import android.os.Build
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
 import androidx.compose.runtime.withFrameMillis
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -93,6 +105,9 @@ fun PlayerScreen(app: NookApp, onStations: () -> Unit, onClose: () -> Unit) = Al
     }
 }
 
+/** How long the cover takes to slide over to make room. */
+private const val SLIDE_MS = 280
+
 @Composable
 private fun Loaded(now: NowPlaying, player: Player) {
     val lyrics by produceState<List<LyricLine>?>(null, now.track, now.duration / 1000) {
@@ -103,13 +118,19 @@ private fun Loaded(now: NowPlaying, player: Player) {
     var wanted by remember { mutableStateOf(Side.LYRICS) }
     var hidden by remember { mutableStateOf(false) }
     val side = if (hidden) null else wanted.takeIf { it in sides } ?: sides.firstOrNull()
-    // 0 with something beside it, 1 with the screen to itself.
-    val alone = animateFloatAsState(if (side == null) 1f else 0f, spring(Spring.DampingRatioNoBouncy, 260f), label = "alone")
+    // 0 with something beside it, 1 with the screen to itself. Lyrics that turn up as the player opens are just
+    // there, rather than shoving the cover across; later on it slides, once, on Nook's one curve.
+    val alone = remember { Animatable(1f) }
+    val opened = remember { SystemClock.uptimeMillis() }
+    LaunchedEffect(side == null) {
+        val to = if (side == null) 1f else 0f
+        if (SystemClock.uptimeMillis() - opened < 1_000) alone.snapTo(to) else alone.animateTo(to, tween(SLIDE_MS, easing = Settle))
+    }
     val wide = 396.dp
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     Box(Modifier.fillMaxSize().padding(top = 16.dp)) {
         AnimatedContent(side, Modifier.fillMaxSize().padding(start = wide + 64.dp), label = "side",
-            transitionSpec = { fadeIn(tween(260, 90, Settle)) togetherWith fadeOut(tween(140, easing = Settle)) }) { shown ->
+            transitionSpec = { fadeIn(tween(240, SLIDE_MS - 80, Settle)) togetherWith fadeOut(tween(140, easing = Settle)) }) { shown ->
             Column(Modifier.fillMaxSize().padding(top = 84.dp)) {
                 when (shown) {
                     Side.LYRICS -> Words(now, lyrics.orEmpty(), player)
@@ -245,8 +266,10 @@ private fun smoothPosition(now: NowPlaying): Long {
 }
 
 /**
- * Lyrics, like a sing-along: the line being sung lights up word by word, the rest sit back, dimmer and softer the
- * further away they are. Lines in brackets are the backing vocals, so they're smaller. Tap a line to go to it.
+ * Lyrics, like a sing-along. The line being sung is bright; where each word is timed it lights up word by word as
+ * it's sung, otherwise the whole line lights at once. The other lines sit back, dimmer and more blurred the further
+ * they are from it, and come sharp while someone scrolls through them. Lines in brackets are the backing vocals, so
+ * they're smaller. Tap a line to go to it.
  */
 @Composable
 private fun ColumnScope.Words(now: NowPlaying, lines: List<LyricLine>, player: Player) {
@@ -254,57 +277,115 @@ private fun ColumnScope.Words(now: NowPlaying, lines: List<LyricLine>, player: P
     val at = if (timed) smoothPosition(now) + 250 else 0L
     val current = if (timed) Lyrics.current(lines, at) else -1
     val list = rememberLazyListState()
+    // Sharp while a finger is on the list, and for a moment after, so there's time to read and tap.
+    val dragged by list.interactionSource.collectIsDraggedAsState()
+    var browsing by remember { mutableStateOf(false) }
+    LaunchedEffect(dragged) { if (dragged) browsing = true else { delay(2_500); browsing = false } }
     LaunchedEffect(lines) { list.scrollToItem(0) }
     LaunchedEffect(current) {
-        // Leave it alone while a finger is on it.
-        if (current < 0 || list.isScrollInProgress) return@LaunchedEffect
+        // Leave it alone while someone's looking through it.
+        if (current < 0 || list.isScrollInProgress || browsing) return@LaunchedEffect
         val info = list.layoutInfo
         val height = info.viewportEndOffset - info.viewportStartOffset
         list.animateScrollToItem(current, -(height * 0.24f).roundToInt())
     }
-    LazyColumn(Modifier.weight(1f).fadesAtEdges(), list, contentPadding = PaddingValues(top = 40.dp, bottom = 240.dp), verticalArrangement = Arrangement.spacedBy(if (timed) 28.dp else 12.dp)) {
+    LazyColumn(Modifier.weight(1f).fadesAtEdges(), list, contentPadding = PaddingValues(top = 40.dp, bottom = 240.dp), verticalArrangement = Arrangement.spacedBy(if (timed) 4.dp else 12.dp)) {
         itemsIndexed(lines) { i, line ->
             val seek = if (line.at != null && now.canSeek) Modifier.clickable { player.seek(line.at) } else Modifier
             if (!timed) {
                 Text(line.text, seek.fillMaxWidth(), color = Color.White, fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 28.sp, lineHeight = 36.sp)
                 return@itemsIndexed
             }
-            val start = line.at ?: 0L
-            // Sung across the time to the next line, but no slower than people sing, so a pause after it stays a pause.
-            val next = lines.getOrNull(i + 1)?.at ?: (start + 6_000)
-            val span = minOf(next - start, maxOf(1_500L, line.text.length * 110L)).coerceAtLeast(1)
-            val sung = when {
-                i < current -> 1f
-                i > current -> 0f
-                else -> ((at - start).toFloat() / span).coerceIn(0f, 1f)
-            }
-            Sung(line.text, i == current, sung, kotlin.math.abs(i - current), seek.fillMaxWidth())
+            val distance = if (browsing) 0 else abs(i - current)
+            Sung(line, lines.getOrNull(i + 1)?.at, at, i == current, distance, seek.fillMaxWidth())
         }
-        item { Text("Lyrics from LRCLIB", Modifier.padding(top = 24.dp), color = Color.White.copy(alpha = 0.5f), fontSize = 16.sp) }
     }
 }
 
 private val Unsung = Color.White.copy(alpha = 0.34f)
+/** Room around each line for its blur to spread into. */
+private val BLUR_ROOM = 12.dp
 
 @Composable
-private fun Sung(text: String, current: Boolean, sung: Float, distance: Int, modifier: Modifier) {
-    val aside = text.length > 2 && text.startsWith("(") && text.endsWith(")")
+private fun Sung(line: LyricLine, next: Long?, at: Long, current: Boolean, distance: Int, modifier: Modifier) {
+    val aside = line.text.length > 2 && line.text.startsWith("(") && line.text.endsWith(")")
     // A gap in the singing: three dots that fill in as it goes.
-    val shown = text.ifEmpty { "\u2022 \u2022 \u2022" }
+    val shown = line.text.ifEmpty { "\u2022 \u2022 \u2022" }
     val lift by animateFloatAsState(if (current) 1f else 0f, tween(400, easing = Settle), label = "lift")
-    val words = if (!current) AnnotatedString(shown) else buildAnnotatedString {
-        // Lit up to here, with a soft edge a few letters wide rather than a hard cut.
-        val lit = sung * (shown.length + 3)
-        shown.forEachIndexed { k, c -> withStyle(SpanStyle(color = lerp(Unsung, Color.White, ((lit - k) / 3f).coerceIn(0f, 1f)))) { append(c) } }
+    // 3 dp for the lines either side, rising to 9 dp three lines away and beyond.
+    val blur by animateFloatAsState(if (current || distance == 0) 0f else 1f + 2f * minOf(distance, 4), tween(400, easing = Settle), label = "blur")
+    // How many letters have been sung. Each timed word fills from its start to the next word's, letter by letter.
+    val sung: Float? = when {
+        !current -> null
+        line.words.isNotEmpty() -> {
+            var letters = 0f
+            line.words.forEachIndexed { w, word ->
+                val end = line.words.getOrNull(w + 1)?.at ?: line.end ?: (word.at + 600)
+                val done = ((at - word.at).toFloat() / (end - word.at).coerceAtLeast(1)).coerceIn(0f, 1f)
+                letters += word.text.length * done
+            }
+            letters
+        }
+        line.text.isEmpty() -> {
+            val start = line.at ?: 0L
+            val until = next ?: (start + 6_000)
+            shown.length * ((at - start).toFloat() / (until - start).coerceAtLeast(1)).coerceIn(0f, 1f)
+        }
+        // Only the line is timed, not its words, so it lights all at once.
+        else -> null
     }
-    Text(
-        words, modifier
-            .graphicsLayer { alpha = if (current) 1f else (1f - distance * 0.12f).coerceAtLeast(0.5f) }
-            .then(if (current || Build.VERSION.SDK_INT < 31) Modifier else Modifier.blur((minOf(distance, 4) * 1.5f).dp)),
-        color = if (current) Color.White else lerp(Unsung, Color.White.copy(alpha = 0.5f), lift),
-        fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold,
-        fontSize = if (aside) 30.sp else 44.sp, lineHeight = if (aside) 38.sp else 52.sp,
-    )
+    val words: CharSequence = if (sung == null) shown else SpannableString(shown).apply {
+        // Lit up to here, with a soft edge a couple of letters wide rather than a hard cut.
+        shown.indices.forEach { k ->
+            val c = lerp(Unsung, Color.White, ((sung + 1f - k) / 2f).coerceIn(0f, 1f))
+            setSpan(ForegroundColorSpan(c.toArgb()), k, k + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
+    val colour = when {
+        current && sung == null -> lerp(Unsung, Color.White, lift)
+        current -> Color.White
+        else -> lerp(Unsung, Color.White.copy(alpha = 0.5f), lift)
+    }
+    LyricText(words, if (aside) 30.sp else 44.sp, if (aside) 38.sp else 52.sp, colour, blur,
+        modifier.graphicsLayer { alpha = if (current) 1f else (1f - distance * 0.1f).coerceAtLeast(0.55f) })
+}
+
+/**
+ * A lyric line drawn with Android's own text engine, so it can be blurred by [blur] dp on Android 11, which has no
+ * blur for Compose. Every line is drawn this way, so a line keeps its exact shape as it comes into focus.
+ */
+@Composable
+private fun LyricText(text: CharSequence, size: TextUnit, lineHeight: TextUnit, color: Color, blur: Float, modifier: Modifier) {
+    val density = LocalDensity.current
+    val resolver = LocalFontFamilyResolver.current
+    val typeface = remember(resolver) { resolver.resolve(DisplayFont, FontWeight.SemiBold).value as Typeface }
+    val paint = remember(typeface, size, density) {
+        TextPaint(Paint.ANTI_ALIAS_FLAG).apply { this.typeface = typeface; textSize = with(density) { size.toPx() } }
+    }
+    val room = with(density) { BLUR_ROOM.toPx() }
+    BoxWithConstraints(modifier) {
+        val width = (constraints.maxWidth - 2 * room).roundToInt().coerceAtLeast(1)
+        val layout = remember(text, width, paint, lineHeight) {
+            val step = with(density) { lineHeight.toPx() }
+            StaticLayout.Builder.obtain(text, 0, text.length, paint, width).setIncludePad(false)
+                .setLineSpacing(step - paint.fontSpacing, 1f).build()
+        }
+        val blurPx = with(density) { blur.dp.toPx() }
+        val mask = remember(blurPx.roundToInt()) { if (blurPx >= 1f) BlurMaskFilter(blurPx.roundToInt().toFloat(), BlurMaskFilter.Blur.NORMAL) else null }
+        // Blurred lines are drawn once into a layer of their own, so scrolling only moves that picture along.
+        Canvas(Modifier.fillMaxWidth().height(with(density) { (layout.height + 2 * room).toDp() })
+            .then(if (mask != null) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)) {
+            paint.color = color.toArgb()
+            paint.maskFilter = mask
+            drawIntoCanvas { canvas ->
+                val native = canvas.nativeCanvas
+                native.save()
+                native.translate(room, room)
+                layout.draw(native)
+                native.restore()
+            }
+        }
+    }
 }
 
 private fun Modifier.fadesAtEdges() = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawWithContent {

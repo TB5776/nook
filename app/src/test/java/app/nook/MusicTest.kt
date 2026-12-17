@@ -102,4 +102,71 @@ class MusicTest {
         assertEquals("(I Can't Get No) Satisfaction", Lyrics.cleanTitle("(I Can't Get No) Satisfaction"))
         assertEquals("Queen", Lyrics.cleanArtist("Queen - Topic"))
     }
+
+    private val lyricsfile = """
+        version: '1.0'
+        metadata:
+          title: golden hour
+          artist: JVKE
+          duration_ms: 209000
+        lines:
+        - text: It was just two lovers
+          start_ms: 15250
+          end_ms: 16217
+          words:
+          - text: 'It '
+            start_ms: 15250
+          - text: 'was '
+            start_ms: 15482
+          - text: lovers
+            start_ms: 16034
+        - text: "Sittin\x27 in the car"
+          start_ms: 17200
+          end_ms: 18630
+          words:
+          - text: 'Sittin'' '
+            start_ms: 17200
+          - text: "in the car"
+            start_ms: 17382
+        plain: |-
+          It was just two lovers
+          - text: not a line
+            start_ms: 1
+    """.trimIndent()
+
+    @Test fun `reads each word's timing from LRCLIB's lyricsfile`() {
+        val lines = Lyrics.words(lyricsfile)
+        assertEquals(2, lines.size)
+        assertEquals(LyricLine(15250, "It was just two lovers", listOf(LyricWord(15250, "It "), LyricWord(15482, "was "), LyricWord(16034, "lovers")), 16217), lines[0])
+        assertEquals("Sittin' in the car", lines[1].text)
+        assertEquals(listOf("Sittin' ", "in the car"), lines[1].words.map { it.text })
+        assertEquals(18630L, lines[1].end)
+    }
+
+    @Test fun `prefers a copy with each word timed, then one with each line timed`() {
+        fun copy(duration: Double, synced: String?, file: String? = null) = org.json.JSONObject().put("duration", duration)
+            .put("syncedLyrics", synced ?: org.json.JSONObject.NULL).put("plainLyrics", "plain")
+            .put("hasWordSync", file != null).put("lyricsfile", file ?: org.json.JSONObject.NULL)
+        val lineOnly = copy(209.0, "[00:15.25] It was just two lovers")
+        val wordTimed = copy(210.0, "[00:15.25] It was just two lovers", lyricsfile)
+        assertEquals(3, Lyrics.choose(listOf(lineOnly, wordTimed), 209)!!.first().words.size)
+        assertTrue(Lyrics.choose(listOf(lineOnly), 209)!!.first().words.isEmpty())
+        // A copy of a different recording is never used for its timings.
+        assertNull(Lyrics.choose(listOf(copy(250.0, "[00:15.25] x", lyricsfile)), 209))
+    }
+
+    @Test fun `reads YAML's quoted values`() {
+        assertEquals("I've ", Lyrics.scalar("'I''ve '"))
+        assertEquals("plain words", Lyrics.scalar("plain words"))
+        assertEquals("say \"hi\"\n", Lyrics.scalar("\"say \\\"hi\\\"\\n\""))
+    }
+
+    @Test fun `reads Lrcmux's word timings, only for the same recording`() {
+        val answer = org.json.JSONObject("""{"track":{"duration":354},"meta":{"level":"word"},"lines":[
+            {"text":"Is this just fantasy?","start":4080,"end":5867,"words":[{"text":"Is ","start":4080,"end":4280},{"text":"fantasy?","start":5105,"end":5867}]}]}""")
+        val lines = Lyrics.lrcmuxLines(answer, 355)!!
+        assertEquals(LyricLine(4080, "Is this just fantasy?", listOf(LyricWord(4080, "Is "), LyricWord(5105, "fantasy?")), 5867), lines.single())
+        assertNull(Lyrics.lrcmuxLines(answer, 300))
+        assertNull(Lyrics.lrcmuxLines(answer.put("meta", org.json.JSONObject().put("level", "line")), 355))
+    }
 }

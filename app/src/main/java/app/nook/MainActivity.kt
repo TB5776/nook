@@ -26,6 +26,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.*
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -307,13 +308,17 @@ class MainActivity : ComponentActivity() {
                 launcher = { Launcher(prefs.launcherApps, onAddApps = { settings(Section.LAUNCHER) }, onOpened = { nook.opened = it; panels.close() }) },
                 home = { HomePage(nook, now) { panels.close() } })
 
+            val rise = with(LocalDensity.current) { 16.dp.roundToPx() }
             AnimatedContent(top, transitionSpec = {
                 // The faces zoom by themselves, and take the time they need.
                 if (targetState == Sheet.FACES && initialState == Sheet.NONE) EnterTransition.None togetherWith ExitTransition.None using SizeTransform(clip = false)
                 else if (targetState == Sheet.NONE && initialState == Sheet.FACES) EnterTransition.None togetherWith ExitTransition.None using SizeTransform(clip = false) { _, _ -> snap(ZOOM_MS) }
-                else if (targetState == Sheet.DAWN || initialState == Sheet.DAWN) fadeIn(tween(1_200)) togetherWith fadeOut(tween(1_200))
-                else if (targetState == Sheet.NONE) fadeIn() togetherWith (slideOutVertically { it / 4 } + fadeOut())
-                else (slideInVertically { it / 4 } + fadeIn()) togetherWith fadeOut()
+                else if (targetState == Sheet.DAWN || initialState == Sheet.DAWN) fadeIn(tween(1_200)) togetherWith fadeOut(tween(1_200)) using null
+                // Everything else opens at full size and in one move: a fade and a short rise on Nook's one curve, and
+                // closes with a quicker fade. No size animation, so nothing grows out of a corner or gets cut off.
+                else if (targetState == Sheet.NONE) EnterTransition.None togetherWith fadeOut(tween(OUT_MS, easing = Settle)) using null
+                else (fadeIn(tween(IN_MS, easing = Settle)) + slideInVertically(tween(IN_MS, easing = Settle)) { rise }) togetherWith
+                    fadeOut(tween(OUT_MS, easing = Settle)) using null
             }, label = "sheet") { shown ->
                 when (shown) {
                     Sheet.NONE -> Unit
@@ -363,6 +368,9 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val ZOOM_MS = 420
+        /** How long a panel takes to open and to close. */
+        private const val IN_MS = 240
+        private const val OUT_MS = 160
         /** For anything opened in the middle of the night, on the slider's scale. */
         private const val EVENING = 0.45f
         /** Names the [Show] to open on. */
