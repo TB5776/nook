@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.os.Build
 import android.content.ServiceConnection
 import android.net.Uri
 import android.os.Bundle
@@ -109,6 +111,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        stayOpaque()
         // The permission may have been changed in Android's settings.
         service?.refreshMicrophone()
     }
@@ -132,6 +135,15 @@ class MainActivity : ComponentActivity() {
     /** The Home button was pressed while we were already here, or music started and wants its screen. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        // Debug builds only: pretend Android has made the screen see-through, to try the guard below.
+        // adb shell am start -n app.nook/.MainActivity --ez seeThrough true
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0 && intent.getBooleanExtra("seeThrough", false)) {
+            // After a second, since Android resumes Nook right after this, and resuming puts it right.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) window.decorView.postDelayed({ setTranslucent(true) }, 1_000)
+            return
+        }
+        // Home pressed while Android already counts Nook as on screen comes here, not to onResume.
+        stayOpaque()
         sheet = asked(intent)?.let(::sheetFor) ?: Sheet.NONE
         if (intent.hasExtra(TIMER)) timer = intent.getLongExtra(TIMER, 0)
         if (intent.hasCategory(Intent.CATEGORY_HOME)) nook.cameras.close()
@@ -336,6 +348,15 @@ class MainActivity : ComponentActivity() {
             CornerRobot(conversation, home = top == Sheet.NONE && panels.panel == null, night = resting, Modifier.align(Alignment.BottomEnd))
             UpdatingScreen(Modifier.fillMaxSize())
         } }
+    }
+
+    /**
+     * Tells Android that Nook fills the screen. On Android 11 it can be left thinking the home screen is see-through
+     * (seen after the recent-apps gesture and an update's install box); since the home screen always sits underneath
+     * other apps, the last one then stays on screen over Nook whenever Home is pressed. This puts it right each time.
+     */
+    private fun stayOpaque() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) setTranslucent(false)
     }
 
     private fun minute() = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
