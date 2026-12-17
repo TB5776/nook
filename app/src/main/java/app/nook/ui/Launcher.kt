@@ -50,7 +50,7 @@ fun Launcher(added: Set<String>, onAddApps: () -> Unit, onOpened: (String) -> Un
         if (apps != null) items(Shelf.entries) { shelf ->
             val here = apps.filter { it.shelf == shelf && (shelf != Shelf.OTHER || it.packageName in added) }
             Column {
-                Text(shelf.title, Modifier.padding(horizontal = 40.dp), fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                Text(shelf.title, Modifier.padding(horizontal = 40.dp), fontSize = 24.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.height(8.dp))
                 if (here.isNotEmpty()) LazyRow(contentPadding = PaddingValues(horizontal = 28.dp)) {
                     items(here, key = { it.packageName }) { app ->

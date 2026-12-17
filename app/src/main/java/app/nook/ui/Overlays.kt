@@ -25,6 +25,8 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 private val FADE = 260.dp
+/** Kept clear on the right for the robot, which grows there while Nook listens. */
+private val ROBOT_ROOM = 360.dp
 
 /** Rises from the bottom while Nook is listening, thinking or replying. Tap to put it away. */
 @Composable
@@ -46,7 +48,7 @@ fun AssistantSheet(conversation: Conversation, onDismiss: () -> Unit, modifier: 
                     drawRect(Brush.verticalGradient(
                         0f to ground.copy(alpha = 0f), 0.25f to ground.copy(alpha = 0.16f), 0.5f to ground.copy(alpha = 0.5f),
                         0.75f to ground.copy(alpha = 0.84f), 1f to ground, startY = 0f, endY = solid))
-                }.heightIn(min = FADE + 290.dp).padding(start = 56.dp, end = 56.dp, top = FADE, bottom = 48.dp).widthIn(max = 960.dp),
+                }.heightIn(min = FADE + 290.dp).padding(start = 56.dp, end = ROBOT_ROOM, top = FADE, bottom = 48.dp),
                 verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.Bottom),
             ) {
                 if (last.phase == Phase.REPLYING) {
@@ -59,7 +61,6 @@ fun AssistantSheet(conversation: Conversation, onDismiss: () -> Unit, modifier: 
                     if (last.reply.isNotEmpty()) Text(last.reply, color = Palette.Quiet, fontSize = 24.sp, lineHeight = 32.sp)
                     Text(last.heard.ifEmpty { "Listening" }, fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 38.sp, lineHeight = 48.sp,
                         color = if (last.heard.isEmpty()) Palette.Quiet else Palette.Ink)
-                    Ripple(fast = last.phase == Phase.LISTENING)
                 }
             }
         }

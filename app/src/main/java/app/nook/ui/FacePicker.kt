@@ -76,7 +76,7 @@ fun FacePicker(data: FaceData, current: String, onLook: (ClockLook) -> Unit, onP
             }
             val shown = Faces.all[pager.currentPage]
             Row(around.width(width).padding(top = 18.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                Text(shown.name, fontSize = 26.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold)
+                Text(shown.name, fontSize = 26.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium)
                 Button({ onPick(shown) }, Modifier.height(56.dp)) { Text("Use this face", fontSize = 18.sp) }
             }
             Column(around.padding(top = 18.dp), Arrangement.spacedBy(16.dp), Alignment.CenterHorizontally) {

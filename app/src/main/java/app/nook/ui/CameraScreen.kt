@@ -66,15 +66,15 @@ fun CameraScreen(now: Watching, cameras: Cameras, muted: Boolean) = NookTheme(da
                     }
                     if (now.live) Row(Modifier.padding(end = 8.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                         Box(Modifier.size(12.dp).background(Color(0xFFFF453A), CircleShape))
-                        Text("Live", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Live", fontSize = 20.sp, fontWeight = FontWeight.Medium)
                     }
                 }
                 if (now.live) Row(Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp), Arrangement.spacedBy(16.dp)) {
                     if (now.talks) Button({ touched++; cameras.talk(!now.talking) }, Modifier.height(76.dp).widthIn(min = 220.dp), enabled = !muted) {
                         Icon(painterResource(R.drawable.ic_mic), null, Modifier.size(28.dp))
-                        Text(if (muted) "Microphone is off" else if (now.talking) "Stop talking" else "Talk", Modifier.padding(start = 12.dp), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                        Text(if (muted) "Microphone is off" else if (now.talking) "Stop talking" else "Talk", Modifier.padding(start = 12.dp), fontSize = 22.sp, fontWeight = FontWeight.Medium)
                     }
-                    FilledTonalButton(cameras::close, Modifier.height(76.dp).widthIn(min = 160.dp)) { Text("Close", fontSize = 22.sp, fontWeight = FontWeight.SemiBold) }
+                    FilledTonalButton(cameras::close, Modifier.height(76.dp).widthIn(min = 160.dp)) { Text("Close", fontSize = 22.sp, fontWeight = FontWeight.Medium) }
                 }
             }
         }

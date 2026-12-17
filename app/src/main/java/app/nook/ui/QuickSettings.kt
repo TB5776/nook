@@ -61,12 +61,12 @@ private fun Main(app: NookApp, dark: Boolean, onSettings: () -> Unit, onHome: ()
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
         PanelTitle("Quick settings", Modifier.weight(1f))
         FilledTonalButton({ app.settings.change { it.copy(theme = if (dark) ThemeChoice.LIGHT else ThemeChoice.DARK) } }, Modifier.height(56.dp)) {
-            Text(if (dark) "Light mode" else "Dark mode", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text(if (dark) "Light mode" else "Dark mode", fontSize = 18.sp, fontWeight = FontWeight.Medium)
         }
         FilledTonalButton(onSettings, Modifier.height(56.dp)) {
             Icon(painterResource(R.drawable.ic_settings), null, Modifier.size(24.dp))
             Spacer(Modifier.width(10.dp))
-            Text("Open settings", fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Text("Open settings", fontSize = 18.sp, fontWeight = FontWeight.Medium)
         }
     }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
@@ -90,8 +90,8 @@ private fun Tile(icon: Int, label: String, modifier: Modifier, onClick: () -> Un
     modifier.height(88.dp).clip(RoundedCornerShape(24.dp)).background(Palette.Raised).clickable(onClick = onClick).padding(horizontal = 22.dp),
     Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
 ) {
-    Icon(painterResource(icon), null, Modifier.size(34.dp), tint = Palette.Accent)
-    Text(label, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold)
+    Icon(painterResource(icon), null, Modifier.size(34.dp), tint = Palette.Quiet)
+    Text(label, fontSize = 20.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium)
 }
 
 @Composable
@@ -115,7 +115,7 @@ private fun Music(app: NookApp, onPlayer: () -> Unit, onStations: () -> Unit, on
             Row(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(onClickLabel = "Open player", onClick = onPlayer), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
                 Cover(now.art, Modifier.size(88.dp).clip(RoundedCornerShape(16.dp)))
                 Column {
-                    Text(now.title, fontSize = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(now.title, fontSize = 24.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(now.artist.ifEmpty { now.source }, color = Palette.Quiet, fontSize = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -135,10 +135,10 @@ private fun Timers(app: NookApp, assistant: Assistant?, onAlarms: () -> Unit) {
     val now by produceState(System.currentTimeMillis()) { while (true) { value = System.currentTimeMillis(); delay(1_000 - value % 1_000) } }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         val next = alarms.filter { it.on && !it.ringing }.mapNotNull { it.next() }.minOrNull()
-        Text(if (next == null) "No alarms set" else "Next alarm ${shortTime(next, prefs.clock.twentyFourHour)}", Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+        Text(if (next == null) "No alarms set" else "Next alarm ${shortTime(next, prefs.clock.twentyFourHour)}", Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Medium)
         Button(onAlarms, Modifier.height(56.dp)) { Text("Alarms", fontSize = 18.sp) }
     }
-    Text("Start a timer", fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+    Text("Start a timer", fontSize = 20.sp, fontWeight = FontWeight.Medium)
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
         listOf(1, 3, 5, 10, 15, 30, 60).forEach { minutes ->
             FilledTonalButton({

@@ -87,7 +87,7 @@ fun AlarmsScreen(app: NookApp, now: LocalDateTime, onClose: () -> Unit) {
                     val ink = if (alarm.on) Palette.Ink else Palette.Quiet
                     Text(alarm.time.show(prefs.clock.twentyFourHour), Modifier.widthIn(min = 220.dp), style = clockStyle(52.dp, 600, ink), maxLines = 1)
                     Column(Modifier.weight(1f)) {
-                        if (alarm.label.isNotEmpty()) Text(alarm.label.replaceFirstChar(Char::uppercase), color = ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (alarm.label.isNotEmpty()) Text(alarm.label.replaceFirstChar(Char::uppercase), color = ink, fontSize = 22.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(alarm.snoozedUntil?.let { "Snoozed until ${shortTime(it, prefs.clock.twentyFourHour).substringAfter(' ')}" } ?: alarm.about(now), color = if (alarm.snoozedUntil != null) Palette.Accent else Palette.Quiet, fontSize = 19.sp, maxLines = 1)
                     }
                     if (alarm.snoozedUntil != null) TextButton({ app.alarms.finish(listOf(alarm.id), System.currentTimeMillis()) }, Modifier.height(56.dp)) { Text("Stop", fontSize = 18.sp) }
@@ -140,21 +140,21 @@ private fun Editor(alarm: Alarm, twentyFourHour: Boolean, sunriseMinutes: Int, o
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 32.dp), Arrangement.spacedBy(28.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Repeat", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text("Repeat", fontSize = 22.sp, fontWeight = FontWeight.Medium)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     DayOfWeek.entries.forEach { day ->
                         val on = day in days
                         val fill by animateColorAsState(if (on) Palette.Accent else Palette.Raised, label = "day")
                         Box(Modifier.size(64.dp).clip(CircleShape).background(fill).toggleable(on, role = Role.Checkbox) { days = if (it) days + day else days - day }
                             .semantics { contentDescription = day.getDisplayName(TextStyle.FULL, Locale.UK) }, Alignment.Center) {
-                            Text(day.getDisplayName(TextStyle.SHORT, Locale.UK).take(2), Modifier.clearAndSetSemantics { }, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = if (on) Palette.OnAccent else Palette.Ink)
+                            Text(day.getDisplayName(TextStyle.SHORT, Locale.UK).take(2), Modifier.clearAndSetSemantics { }, fontSize = 20.sp, fontWeight = FontWeight.Medium, color = if (on) Palette.OnAccent else Palette.Ink)
                         }
                     }
                 }
                 Text(if (days.isEmpty()) "Goes off once." else "Goes off ${Phrases.days(days)}.", color = Palette.Quiet, fontSize = 18.sp)
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Name", fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                Text("Name", fontSize = 22.sp, fontWeight = FontWeight.Medium)
                 OutlinedTextField(label, { label = it.take(40) }, Modifier.fillMaxWidth().semantics { contentDescription = "Name" }, singleLine = true,
                     keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Done))
             }

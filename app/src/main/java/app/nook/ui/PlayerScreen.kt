@@ -118,10 +118,10 @@ private fun Loaded(now: NowPlaying, player: Player) {
             // Gives way when the title needs two lines.
             Cover(now.art, Modifier.weight(1f, fill = false).aspectRatio(1f).clip(RoundedCornerShape(24.dp)))
             Spacer(Modifier.height(20.dp))
-            Text(now.title, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 38.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(now.title, fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 32.sp, lineHeight = 38.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (now.byline.isNotEmpty()) Text(now.byline, Modifier.padding(top = 2.dp), color = Palette.Quiet, fontSize = 22.sp, lineHeight = 28.sp, maxLines = if (now.live) 2 else 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(10.dp))
-            if (now.live) Text(if (now.loading) "Connecting" else if (now.playing) "Live" else "Paused", color = Palette.Accent, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            if (now.live) Text(if (now.loading) "Connecting" else if (now.playing) "Live" else "Paused", color = Palette.Accent, fontSize = 20.sp, fontWeight = FontWeight.Medium)
             else if (now.duration > 0) Progress(now, player)
             Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth(), Alignment.Center) { Transport(now, player, 84) }
@@ -240,7 +240,7 @@ private fun ColumnScope.Words(now: NowPlaying, lines: List<LyricLine>, player: P
     LazyColumn(Modifier.weight(1f).fadesAtEdges(), list, contentPadding = PaddingValues(top = 40.dp, bottom = 220.dp), verticalArrangement = Arrangement.spacedBy(if (timed) 16.dp else 8.dp)) {
         itemsIndexed(lines) { i, line ->
             val colour by animateColorAsState(if (!timed || i == current) Color.White else Color.White.copy(alpha = 0.42f), tween(300), label = "line")
-            Text(line.text.ifEmpty { if (timed) "♪" else "" }, color = colour, fontFamily = DisplayFont, fontWeight = if (timed) FontWeight.Bold else FontWeight.Medium,
+            Text(line.text.ifEmpty { if (timed) "♪" else "" }, color = colour, fontFamily = DisplayFont, fontWeight = if (timed) FontWeight.Medium else FontWeight.Medium,
                 fontSize = if (timed) 34.sp else 24.sp, lineHeight = if (timed) 42.sp else 32.sp,
                 modifier = if (line.at != null && now.canSeek) Modifier.fillMaxWidth().clickable { player.seek(line.at) } else Modifier.fillMaxWidth())
         }
@@ -260,7 +260,7 @@ private fun ColumnScope.Queue(now: NowPlaying, player: Player) = LazyColumn(Modi
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable { player.playQueued(track.id) }.padding(10.dp), Arrangement.spacedBy(18.dp), Alignment.CenterVertically) {
             Cover(art, Modifier.size(64.dp).clip(RoundedCornerShape(10.dp)))
             Column {
-                Text(track.title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(track.title, fontSize = 22.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (track.byline.isNotEmpty()) Text(track.byline, color = Palette.Quiet, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -293,9 +293,9 @@ fun StationsScreen(app: NookApp, onPlaying: () -> Unit, onClose: () -> Unit) {
                         trying = null
                     }
                 }.padding(horizontal = 20.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-                    Text("${i + 1}", Modifier.widthIn(min = 28.dp), color = Palette.Accent, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Text("${i + 1}", Modifier.widthIn(min = 28.dp), color = Palette.Accent, fontSize = 26.sp, fontWeight = FontWeight.Medium)
                     Column {
-                        Text(station.name, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(station.name, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         val about = if (trying == station.url) "Connecting" else station.about
                         if (about.isNotEmpty()) Text(about, color = Palette.Quiet, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

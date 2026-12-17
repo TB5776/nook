@@ -212,14 +212,14 @@ private fun Closed(segment: Segment, now: Long, alone: Boolean) = when (segment)
         Text(segment.text, Modifier.widthIn(max = 320.dp), fontSize = 18.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     is Segment.Snoozed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Line("Snoozed", Palette.Ink, 19, FontWeight.SemiBold)
-        Line("until ${segment.until}", Palette.Accent, 19, FontWeight.SemiBold)
+        Line("Snoozed", Palette.Ink, 19, FontWeight.Medium)
+        Line("until ${segment.until}", Palette.Accent, 19, FontWeight.Medium)
     }
     is Segment.Music -> Row(verticalAlignment = Alignment.CenterVertically) {
         // Side by side there's only room for the words.
         if (alone) { Cover(segment.now.art, Modifier.size(54.dp).clip(RoundedCornerShape(10.dp))); Spacer(Modifier.width(14.dp)) }
         Column(Modifier.widthIn(max = if (alone) 340.dp else 260.dp)) {
-            Line(segment.now.title, if (segment.now.playing || segment.now.loading) Palette.Ink else Palette.Quiet, 21, FontWeight.SemiBold)
+            Line(segment.now.title, if (segment.now.playing || segment.now.loading) Palette.Ink else Palette.Quiet, 21, FontWeight.Medium)
             Line(segment.now.artist.ifEmpty { segment.now.source }, Palette.Quiet, 18, FontWeight.Normal)
         }
         if (alone) { Spacer(Modifier.width(22.dp)); Bars(segment.now) }
@@ -227,10 +227,10 @@ private fun Closed(segment: Segment, now: Long, alone: Boolean) = when (segment)
     is Segment.Scheduled -> Column(Modifier.widthIn(min = 64.dp, max = 260.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         val item = segment.item
         if (item.kind == Item.Kind.TIMER) {
-            Line(item.title(), Palette.Ink, 19, FontWeight.SemiBold)
+            Line(item.title(), Palette.Ink, 19, FontWeight.Medium)
             Remaining(item, now, 22)
         } else {
-            Line(item.title(), Palette.Ink, 18, FontWeight.SemiBold)
+            Line(item.title(), Palette.Ink, 18, FontWeight.Medium)
             Line("Tap to clear", Palette.Quiet, 15, FontWeight.Normal)
         }
     }
@@ -248,7 +248,7 @@ private fun MusicCard(music: NowPlaying, actions: IslandActions, onTouch: () -> 
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
         Cover(music.art, Modifier.size(96.dp).clip(RoundedCornerShape(18.dp)))
         Column(Modifier.weight(1f)) {
-            Line(music.title, Palette.Ink, 25, FontWeight.Bold)
+            Line(music.title, Palette.Ink, 25, FontWeight.Medium)
             if (music.artist.isNotEmpty()) Line(music.artist, Palette.Ink, 21, FontWeight.Normal)
             Line(music.source, Palette.Quiet, 17, FontWeight.Normal)
         }
@@ -257,7 +257,7 @@ private fun MusicCard(music: NowPlaying, actions: IslandActions, onTouch: () -> 
     Spacer(Modifier.height(18.dp))
     if (music.duration > 0) ProgressLine(music, actions.player, onTouch)
     else Text(if (music.loading) "Connecting" else if (!music.live) "" else if (music.playing) "Live" else "Paused",
-        Modifier.align(Alignment.CenterHorizontally), color = Palette.Accent, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+        Modifier.align(Alignment.CenterHorizontally), color = Palette.Accent, fontSize = 17.sp, fontWeight = FontWeight.Medium)
     Row(Modifier.align(Alignment.CenterHorizontally).padding(top = 4.dp), Arrangement.spacedBy(44.dp), Alignment.CenterVertically) {
         val on = music.playing || music.loading
         fun press(action: MediaAction) { onTouch(); actions.player.control(action) }

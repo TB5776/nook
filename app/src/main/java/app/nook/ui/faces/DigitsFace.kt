@@ -34,7 +34,7 @@ object DigitsFace : Face {
         val measurer = rememberTextMeasurer()
         val base = remember {
             TextStyle(
-                fontFamily = DisplayFont, fontWeight = FontWeight(800), fontSize = 100.sp, lineHeight = 1.em,
+                fontFamily = DisplayFont, fontWeight = FontWeight(600), fontSize = 100.sp, lineHeight = 1.em,
                 lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
             )
         }

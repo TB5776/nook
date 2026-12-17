@@ -53,15 +53,15 @@ fun TimerScreen(items: List<Item>, wanted: Long?, onFocus: (Long) -> Unit, onPau
                     item.ringing -> if (item.label.isEmpty()) "Time’s up" else "${item.title()} timer is done"
                     else -> item.title()
                 },
-                Modifier.widthIn(max = 900.dp), fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 48.sp, lineHeight = 56.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Modifier.widthIn(max = 900.dp), fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 48.sp, lineHeight = 56.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             Ring(item, now)
             if (item.ringing) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Button({ ringing.forEach { onDismiss(it.id) } }, Modifier.size(440.dp, 88.dp)) { Text("Stop", fontSize = 28.sp, fontWeight = FontWeight.SemiBold) }
+                Button({ ringing.forEach { onDismiss(it.id) } }, Modifier.size(440.dp, 88.dp)) { Text("Stop", fontSize = 28.sp, fontWeight = FontWeight.Medium) }
                 Text("Or say “Hey Nook, stop”", color = Palette.Quiet, fontSize = 20.sp)
             } else Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                FilledTonalButton({ onDismiss(item.id) }, Modifier.size(210.dp, 88.dp)) { Text("Cancel", fontSize = 26.sp, fontWeight = FontWeight.SemiBold) }
-                Button({ onPause(item.id, !item.paused) }, Modifier.size(210.dp, 88.dp)) { Text(if (item.paused) "Resume" else "Pause", fontSize = 26.sp, fontWeight = FontWeight.SemiBold) }
+                FilledTonalButton({ onDismiss(item.id) }, Modifier.size(210.dp, 88.dp)) { Text("Cancel", fontSize = 26.sp, fontWeight = FontWeight.Medium) }
+                Button({ onPause(item.id, !item.paused) }, Modifier.size(210.dp, 88.dp)) { Text(if (item.paused) "Resume" else "Pause", fontSize = 26.sp, fontWeight = FontWeight.Medium) }
             }
         }
         val others = timers.filter { it.id != item.id }

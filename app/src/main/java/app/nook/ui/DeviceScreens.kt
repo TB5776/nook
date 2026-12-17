@@ -149,7 +149,7 @@ private fun heatInk(): Triple<Color, Color, Color> =
 /** The heading on the left, as on Google's displays: the room in small capitals, then the name. */
 @Composable
 private fun Heading(device: Device) = Column {
-    if (device.room.isNotEmpty()) Text(device.room.uppercase(), color = Palette.Quiet, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.sp)
+    if (device.room.isNotEmpty()) Text(device.room, color = Palette.Quiet, fontSize = 20.sp)
     Text(device.name, fontSize = 40.sp, lineHeight = 46.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
@@ -161,7 +161,7 @@ private fun MenuItem(icon: Int, title: String, chosen: Boolean, onChoose: () -> 
         Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
     ) {
         Icon(painterResource(icon), null, Modifier.size(30.dp), tint = ink)
-        Text(title, color = if (chosen) Palette.Accent else Palette.Ink, fontSize = 24.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal)
+        Text(title, color = if (chosen) Palette.Accent else Palette.Ink, fontSize = 24.sp, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal)
     }
 }
 
@@ -208,7 +208,7 @@ private fun Brightness(device: Device, modifier: Modifier, onChange: (Change) ->
     OutlinedButton({ onChange(Change.Power(!on)) }, Modifier.padding(top = 4.dp).height(60.dp),
         border = androidx.compose.foundation.BorderStroke(1.5.dp, Palette.Line),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = Palette.Accent)) {
-        Text(if (on) "Turn off" else "Turn on", fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 12.dp))
+        Text(if (on) "Turn off" else "Turn on", fontSize = 22.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(horizontal = 12.dp))
     }
 }
 
@@ -223,7 +223,7 @@ private fun Colours(device: Device, modifier: Modifier, onChange: (Change) -> Un
             Column(Modifier.clip(RoundedCornerShape(20.dp)).selectable(chosen, role = Role.RadioButton) { onChange(Change.Paint(shade)) }.padding(8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(96.dp).border(4.dp, if (chosen) Palette.Ink else Color.Transparent, CircleShape).padding(8.dp).background(shade.swatch(), CircleShape))
-                Text(shade.title, Modifier.padding(top = 8.dp), fontSize = 18.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
+                Text(shade.title, Modifier.padding(top = 8.dp), fontSize = 18.sp, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal, maxLines = 1)
             }
         }
     }
@@ -295,7 +295,7 @@ private fun Tile(icon: Int, title: String, value: String, chosen: Boolean, glow:
         Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
         Icon(painterResource(icon), null, Modifier.size(32.dp), tint = tint)
         Column {
-            Text(title, color = tint, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = tint, fontSize = 20.sp, fontWeight = FontWeight.Medium)
             Text(value, color = tint, fontSize = 20.sp)
         }
     }
@@ -304,5 +304,5 @@ private fun Tile(icon: Int, title: String, value: String, chosen: Boolean, glow:
 @Composable
 private fun Line(label: String, value: String) = Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
     Text(label, fontSize = 20.sp)
-    Text(value, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+    Text(value, fontSize = 20.sp, fontWeight = FontWeight.Medium)
 }

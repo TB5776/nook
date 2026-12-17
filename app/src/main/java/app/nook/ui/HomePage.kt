@@ -86,7 +86,7 @@ internal fun HomePage(app: NookApp, now: LocalDateTime, onClose: () -> Unit) {
             if (opened == null && here != null) TextButton({ app.settings.change { it.copy(room = if (it.room == here) "" else here) } }, Modifier.height(56.dp)) {
                 Text(if (prefs.room == here) "Nook is in this room" else "Is Nook in this room?", fontSize = 17.sp)
             }
-            Text(now.show(if (prefs.clock.twentyFourHour) "H:mm" else "h:mm"), Modifier.padding(start = 12.dp), fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+            Text(now.show(if (prefs.clock.twentyFourHour) "H:mm" else "h:mm"), Modifier.padding(start = 12.dp), fontSize = 22.sp, fontWeight = FontWeight.Medium)
         }
         Spacer(Modifier.height(16.dp))
         when (val s = state) {
@@ -129,7 +129,7 @@ private fun Connect(app: NookApp, text: String, button: String) = Column(Modifie
     val scope = rememberCoroutineScope()
     var problem by remember { mutableStateOf<String?>(null) }
     Note(problem ?: text)
-    Button({ scope.launch { problem = app.home.connect() } }, Modifier.padding(start = 16.dp).height(64.dp)) { Text(button, fontSize = 20.sp, fontWeight = FontWeight.SemiBold) }
+    Button({ scope.launch { problem = app.home.connect() } }, Modifier.padding(start = 16.dp).height(64.dp)) { Text(button, fontSize = 20.sp, fontWeight = FontWeight.Medium) }
 }
 
 @Composable
@@ -137,14 +137,14 @@ private fun Tab(title: String, chosen: Boolean, onChoose: () -> Unit) = Column(
     Modifier.clip(RoundedCornerShape(16.dp)).selectable(chosen, role = Role.Tab, onClick = onChoose).height(60.dp).padding(horizontal = 14.dp),
     Arrangement.Center, Alignment.CenterHorizontally,
 ) {
-    Text(title, fontSize = 22.sp, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium, color = if (chosen) Palette.Ink else Palette.Quiet, maxLines = 1)
+    Text(title, fontSize = 22.sp, fontWeight = FontWeight.Medium, color = if (chosen) Palette.Ink else Palette.Quiet, maxLines = 1)
     Box(Modifier.padding(top = 5.dp).size(26.dp, 4.dp).background(if (chosen) Palette.Accent else Color.Transparent, CircleShape))
 }
 
 @Composable
 private fun GroupTile(group: Group, devices: List<Device>, chosen: Boolean, onChoose: () -> Unit) {
-    val ink = if (chosen) Palette.OnAccent else Palette.Ink
-    Column(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(26.dp)).background(if (chosen) Palette.Accent else Palette.Raised)
+    val ink = if (chosen) Palette.Ground else Palette.Ink
+    Column(Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(26.dp)).background(if (chosen) Palette.Ink else Palette.Raised)
         .selectable(chosen, role = Role.RadioButton, onClick = onChoose).padding(horizontal = 20.dp, vertical = 14.dp), Arrangement.SpaceBetween) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
             Icon(painterResource(group.icon), null, Modifier.size(30.dp), tint = ink)
@@ -152,7 +152,7 @@ private fun GroupTile(group: Group, devices: List<Device>, chosen: Boolean, onCh
             val warmest = devices.mapNotNull { it.current }.maxOrNull()
             Text(if (group == Group.CAMERAS) "${devices.size}" else if (group == Group.HEATING && warmest != null) "${number(warmest)}°" else if (on == 0) "Off" else "$on on", fontSize = 17.sp, color = if (chosen) ink else Palette.Quiet)
         }
-        Text(group.title, color = ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(group.title, color = ink, fontSize = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1)
     }
 }
 
@@ -208,8 +208,8 @@ private fun Card(device: Device, modifier: Modifier, onToggle: () -> Unit, onOpe
             }
         }
         Spacer(Modifier.weight(1f))
-        Text(device.state(), color = if (on) tint else Palette.Ink, fontFamily = DisplayFont, fontSize = if (device.online) 28.sp else 22.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        Text(device.name, Modifier.padding(end = 18.dp), fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(device.state(), color = if (on) tint else Palette.Ink, fontFamily = DisplayFont, fontSize = if (device.online) 28.sp else 22.sp, lineHeight = 34.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(device.name, Modifier.padding(end = 18.dp), fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(device.room, Modifier.padding(end = 18.dp), color = Palette.Quiet, fontSize = 16.sp, lineHeight = 21.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -219,7 +219,7 @@ private fun Details(device: Device, onChange: (Change) -> Unit) = Column(Modifie
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
         Icon(painterResource(device.icon()), null, Modifier.size(40.dp), tint = if (device.on == true) device.glow().second else Palette.Quiet)
         Column(Modifier.weight(1f)) {
-            Text(device.state(), fontFamily = DisplayFont, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
+            Text(device.state(), fontFamily = DisplayFont, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Medium)
             if (device.room.isNotEmpty()) Text(device.room, color = Palette.Quiet, fontSize = 20.sp)
         }
         if (device.on != null) Choices(listOf(true, false), device.on, { if (it) "On" else "Off" }, height = 68.dp) { onChange(Change.Power(it)) }

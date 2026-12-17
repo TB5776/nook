@@ -58,13 +58,15 @@ data class Colors(
     val OnAccent: Color,
 )
 
+// Warm neutrals, like the cream and black of an old kitchen radio. The one accent is the orange of the robot's dial:
+// a deeper shade on light, so it holds up as text.
 private val Light = Colors(
-    dark = false, Ground = Color(0xFFFFFFFF), Raised = Color(0xFFE9EDF3), Line = Color(0xFFBAC3CF),
-    Ink = Color(0xFF12171E), Quiet = Color(0xFF525D6B), Accent = Color(0xFF2A3BD0), OnAccent = Color.White,
+    dark = false, Ground = Color(0xFFF7F4EE), Raised = Color(0xFFECE6DB), Line = Color(0xFFD3CABC),
+    Ink = Color(0xFF1F1B16), Quiet = Color(0xFF5E554A), Accent = Color(0xFFB94A16), OnAccent = Color(0xFFFFFFFF),
 )
 private val Dark = Colors(
-    dark = true, Ground = Color(0xFF10151C), Raised = Color(0xFF222A35), Line = Color(0xFF465365),
-    Ink = Color(0xFFF2F4F7), Quiet = Color(0xFFA9B2BF), Accent = Color(0xFFAEBBFF), OnAccent = Color(0xFF11183F),
+    dark = true, Ground = Color(0xFF141311), Raised = Color(0xFF23211E), Line = Color(0xFF3B3732),
+    Ink = Color(0xFFEFE9DE), Quiet = Color(0xFFAAA398), Accent = Color(0xFFE8622C), OnAccent = Color(0xFF1A120D),
 )
 private val LocalColors = staticCompositionLocalOf { Dark }
 

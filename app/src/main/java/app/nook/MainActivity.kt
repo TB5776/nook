@@ -333,6 +333,7 @@ class MainActivity : ComponentActivity() {
             }
             CloudCards(nook.cloud, Modifier.align(Alignment.TopCenter))
             AssistantSheet(conversation, { service?.assistant?.dismiss() }, Modifier.fillMaxSize())
+            CornerRobot(conversation, home = top == Sheet.NONE && panels.panel == null, night = resting, Modifier.align(Alignment.BottomEnd))
             UpdatingScreen(Modifier.fillMaxSize())
         } }
     }

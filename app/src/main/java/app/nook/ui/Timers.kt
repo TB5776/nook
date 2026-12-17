@@ -23,7 +23,7 @@ internal fun Compact(item: Item, now: Long) = Row {
 @Composable
 internal fun Remaining(item: Item, now: Long, size: Int) = Text(
     if (item.ringing) "Done" else countdown(item.left(now)),
-    color = if (item.paused) Palette.Quiet else Palette.Accent, fontSize = size.sp, fontWeight = FontWeight.SemiBold,
+    color = if (item.paused) Palette.Quiet else Palette.Accent, fontSize = size.sp, fontWeight = FontWeight.Medium,
     style = androidx.compose.ui.text.TextStyle(fontFamily = TextFont, fontFeatureSettings = "tnum"),
 )
 

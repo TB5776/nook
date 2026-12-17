@@ -26,6 +26,7 @@ in Android's settings under Default apps → Digital assistant app.
 | Keep talking after a reply | Carry on the conversation. "That's all" ends the convo |
 | Long press the clock | Change and customise your clock face. |
 | Swipe down | Brings up the quick settings menu which has music, alarms and timers, calendar, brightness, volume and light or dark mode button |
+| Say "Hey Nook" and watch the corner | The little robot in the bottom corner grows, waves, listens, thinks, talks, and looks pleased (or sorry) with how it went. It sleeps at night |
 | Swipe in from the right | Your smart home, pulled from your Google Home (home assistant coming soon!). Open a light for a brightness dial and colours, or the heating for a thermostat dial |
 | Swipe up | The launcher, shows your audio and video apps as well as any other apps you want to add |
 | Tap the island at the top | Open up a song or timer, with controls |
@@ -119,6 +120,7 @@ Offline voices: [Piper](https://huggingface.co/rhasspy/piper-voices) models, tur
 Live video: [WebRTC](https://webrtc.org/) (BSD 3-Clause), as [built by webrtc-sdk](https://github.com/webrtc-sdk/android).
 Weather data by [Open-Meteo.com](https://open-meteo.com/), stations from [Radio Browser](https://www.radio-browser.info/), lyrics from
 [LRCLIB](https://lrclib.net/).
+Design pass guided by [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (CC BY 4.0).
 Claude Code (yes yes, eww ai slop but who cares if it's something actually worth using and is good... right?) was used to help build this
 
 ## Licence

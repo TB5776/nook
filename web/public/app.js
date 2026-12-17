@@ -61,13 +61,14 @@ const ICONS = {
   previous: "M18 5.5v13l-9-6.5zM6 5v14",
   radio: "M4 9h16v10H4zM8 9l9-5M8 14h.01M16 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0z",
   account: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm-7 8a7 7 0 0 1 14 0",
+  chevron: "M9 6l6 6-6 6",
 };
 const icon = (name) => {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 24 24"); svg.setAttribute("aria-hidden", "true");
   const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
   p.setAttribute("d", ICONS[name]); p.setAttribute("fill", "none"); p.setAttribute("stroke", "currentColor");
-  p.setAttribute("stroke-width", "1.8"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round");
+  p.setAttribute("stroke-width", "1.5"); p.setAttribute("stroke-linecap", "round"); p.setAttribute("stroke-linejoin", "round");
   svg.append(p);
   return svg;
 };
@@ -150,8 +151,9 @@ function welcome() {
       creating && h("p", { class: "quiet small" }, "At least 8 characters. There's no way to reset it by email yet, so keep it somewhere safe."),
       error, submit);
     box.replaceChildren(
-      h("div", { class: "brand" }, h("img", { src: "icon.svg", alt: "" }), "Nook"),
-      h("h1", {}, creating ? "Make a Nook account" : "Your Nooks, from anywhere"),
+      h("div", { class: "brand" }, robot("idle", { head: true, still: true }), "Nook"),
+      robot(creating ? "happy" : ["waving", "idle"]),
+      h("h1", {}, creating ? "Make a Nook account" : "Your Nook, from your phone"),
       h("p", { class: "quiet" }, "Change settings, send photos and leave messages on your Nook. Sign in here on the same Wi-Fi as a Nook and it'll ask to join."),
       form,
       h("p", {}, h("button", { class: "text", onclick: () => { creating = !creating; draw(); } }, creating ? "I already have an account" : "Make an account")));
@@ -163,23 +165,23 @@ function welcome() {
 function nooksPage() {
   const page = h("section", {}, h("h1", {}, "Your Nooks"));
   for (const d of state.nearby.filter((d) => !d.yours)) {
-    page.append(h("div", { class: "notice" },
-      h("h3", {}, `Found ${d.name} on this Wi-Fi`),
-      h("p", { class: "quiet small", style: "margin:4px 0 0" }, "Tap Add on the Nook's screen to put it in your account.")));
+    page.append(h("div", { class: "notice" }, robot("waving", { head: true }),
+      h("div", {}, h("h3", {}, `Found ${d.name} on this Wi-Fi`),
+        h("p", { class: "quiet small", style: "margin:4px 0 0" }, "Tap Add on the Nook's screen to put it in your account"))));
   }
   const devices = state.me.devices;
   if (!devices.length) {
-    page.append(h("div", { class: "card stack" },
+    page.append(h("div", { class: "card empty" }, robot("sleeping"), h("div", { class: "stack" },
       h("h3", {}, "No Nooks yet"),
-      h("p", { class: "quiet" }, "Open this page on a phone that's on the same Wi-Fi as your Nook, and it'll show up here. Or on the Nook, swipe down, tap Open settings, then Account, and sign in there.")));
+      h("p", { class: "quiet" }, "Open this page on a phone that's on the same Wi-Fi as your Nook, and it'll show up here. Or on the Nook, swipe down, tap Open settings, then Account, and sign in there."))));
   }
   for (const d of devices) {
-    page.append(h("button", { class: "nook", onclick: () => go("nooks", d.id) },
-      h("span", { class: "screen" }),
+    page.append(h("button", { class: `nook${d.online ? "" : " offline"}`, onclick: () => go("nooks", d.id) },
+      robot(d.online ? "idle" : "sleeping", { head: true, still: true }),
       h("span", { class: "grow" },
         h("h3", {}, d.name),
         h("span", { class: "quiet small" }, h("span", { class: `dot${d.online ? " on" : ""}` }), d.online ? "Online" : `Offline, seen ${ago(d.seen)}`, d.room ? ` · ${d.room}` : "")),
-      h("span", { class: "chev", "aria-hidden": "true" }, "›")));
+      h("span", { class: "chev" }, icon("chevron"))));
   }
   return page;
 }
@@ -338,7 +340,7 @@ function photosPage() {
 
 function messagesPage() {
   const { devices, rooms } = state.me;
-  const text = h("textarea", { id: "note", maxlength: 500, placeholder: "Dinner's ready!" });
+  const text = h("textarea", { id: "note", maxlength: 500, placeholder: "Dinner's ready" });
   const to = h("select", { id: "to" },
     h("option", { value: "all" }, "Every Nook"),
     rooms.map((r) => h("option", { value: `room:${r}` }, `The ${r.replace(/^the /i, "")}`)),
@@ -454,7 +456,7 @@ async function cover(key, p) {
 
 function searchBox() {
   const m = state.music;
-  const input = h("input", { type: "search", id: "music-q", placeholder: "Songs, albums or artists", value: m.q, autocomplete: "off", enterkeyhint: "search" });
+  const input = h("input", { type: "search", id: "music-q", placeholder: "Search", "aria-label": "Songs, albums or artists", value: m.q, autocomplete: "off", enterkeyhint: "search" });
   const go = async () => {
     m.q = input.value.trim();
     if (!m.q) { m.results = null; return render(); }

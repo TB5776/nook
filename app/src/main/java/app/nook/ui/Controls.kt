@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 internal fun PanelTitle(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier, fontFamily = DisplayFont, fontWeight = FontWeight.Bold, fontSize = 34.sp, lineHeight = 40.sp)
+    Text(text, modifier, fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 34.sp, lineHeight = 40.sp)
 
 /** Stops touches on empty parts of this reaching whatever is underneath. */
 internal fun Modifier.blocksTouches() = pointerInput(Unit) { detectTapGestures { } }
@@ -57,7 +57,7 @@ internal fun <T> Choices(options: List<T>, chosen: T?, label: (T) -> String, hei
                     // A little more at the round ends, where the curve eats into the space.
                     .padding(start = height * if (i == 0) 0.5f else 0.38f, end = height * if (i == options.lastIndex) 0.5f else 0.38f),
                 contentAlignment = Alignment.Center,
-            ) { Text(label(option), fontSize = (height.value * 0.34f).sp, fontWeight = FontWeight.Bold, color = if (selected) Palette.OnAccent else Palette.Ink) }
+            ) { Text(label(option), fontSize = (height.value * 0.34f).sp, fontWeight = FontWeight.Medium, color = if (selected) Palette.OnAccent else Palette.Ink) }
         }
     }
 
@@ -100,7 +100,7 @@ internal fun SizeBar(value: Float, range: ClosedFloatingPointRange<Float>, onDon
     Modifier.fillMaxWidth().height(76.dp).clip(RoundedCornerShape(38.dp)).background(Palette.Raised).padding(horizontal = 26.dp),
     Arrangement.spacedBy(20.dp), Alignment.CenterVertically,
 ) {
-    Text("A", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+    Text("A", fontSize = 16.sp, fontWeight = FontWeight.Medium)
     val filled = ((value - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f)
     Slider(
         value, onChange, Modifier.weight(1f).semantics { contentDescription = "Size" }, valueRange = range, onValueChangeFinished = onDone,
@@ -113,5 +113,5 @@ internal fun SizeBar(value: Float, range: ClosedFloatingPointRange<Float>, onDon
             }
         },
     )
-    Text("A", fontSize = 32.sp, fontWeight = FontWeight.SemiBold)
+    Text("A", fontSize = 32.sp, fontWeight = FontWeight.Medium)
 }

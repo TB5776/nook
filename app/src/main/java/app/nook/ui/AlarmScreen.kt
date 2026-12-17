@@ -57,11 +57,11 @@ fun AlarmScreen(ringing: List<Alarm>, prefs: Preferences, onSnooze: () -> Unit, 
         Box(Modifier.fillMaxSize().then(if (sunny) Modifier.sky { 1f } else Modifier.background(Palette.Ground)).blocksTouches()) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(alarm.label.ifEmpty { if (now.hour in 4..11) "Good morning" else "Alarm" }.replaceFirstChar(Char::uppercase),
-                    Modifier.widthIn(max = 900.dp), fontFamily = DisplayFont, fontWeight = FontWeight.SemiBold, fontSize = 44.sp, lineHeight = 54.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Modifier.widthIn(max = 900.dp), fontFamily = DisplayFont, fontWeight = FontWeight.Medium, fontSize = 44.sp, lineHeight = 54.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(now.show(if (prefs.clock.twentyFourHour) "H:mm" else "h:mm"), Modifier.padding(top = 12.dp, bottom = 48.dp), style = clockStyle(260.dp, 700, Palette.Ink), softWrap = false)
                 Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Button(onSnooze, Modifier.size(400.dp, 108.dp)) { Text("Snooze ${prefs.snoozeMinutes} minutes", fontSize = 28.sp, fontWeight = FontWeight.SemiBold) }
-                    FilledTonalButton(onStop, Modifier.size(280.dp, 108.dp)) { Text("Stop", fontSize = 28.sp, fontWeight = FontWeight.SemiBold) }
+                    Button(onSnooze, Modifier.size(400.dp, 108.dp)) { Text("Snooze ${prefs.snoozeMinutes} minutes", fontSize = 28.sp, fontWeight = FontWeight.Medium) }
+                    FilledTonalButton(onStop, Modifier.size(280.dp, 108.dp)) { Text("Stop", fontSize = 28.sp, fontWeight = FontWeight.Medium) }
                 }
                 Text("Or say “Hey Nook, snooze” or “Hey Nook, stop”", Modifier.padding(top = 24.dp), fontSize = 20.sp)
             }
@@ -103,7 +103,7 @@ fun DawnScreen(alarm: Alarm, prefs: Preferences, onAwake: () -> Unit, onClose: (
             Text("Alarm at ${alarm.time.show(prefs.clock.twentyFourHour)}", Modifier.padding(top = 16.dp), color = ink, fontSize = 24.sp, fontWeight = FontWeight.Medium)
         }
         Box(Modifier.align(Alignment.BottomCenter).padding(bottom = 36.dp).height(68.dp).clip(RoundedCornerShape(34.dp)).background(if (progress < 0.68f) Color.Black.copy(alpha = 0.45f) else Color.White.copy(alpha = 0.45f))
-            .clickable(onClick = onAwake).padding(horizontal = 36.dp), Alignment.Center) { Text("I’m awake", color = ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold) }
+            .clickable(onClick = onAwake).padding(horizontal = 36.dp), Alignment.Center) { Text("I’m awake", color = ink, fontSize = 22.sp, fontWeight = FontWeight.Medium) }
     }
 }
 
@@ -146,7 +146,7 @@ fun MorningScreen(app: NookApp, onAllowCalendar: () -> Unit, onClose: () -> Unit
                 } ?: Text(if (prefs.city.isEmpty()) "Set your town in settings to see the weather here." else "The weather isn’t available right now.", color = Palette.Quiet, fontSize = 20.sp)
             }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(12.dp)) {
-                Text("Today’s events", fontFamily = DisplayFont, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                Text("Today’s events", fontFamily = DisplayFont, fontSize = 26.sp, fontWeight = FontWeight.Medium)
                 val today = events
                 when {
                     !allowed -> {
@@ -167,7 +167,7 @@ private fun Happening(event: Event, now: LocalDateTime, twentyFourHour: Boolean)
     fun time(ms: Long) = LocalDateTime.ofInstant(java.time.Instant.ofEpochMilli(ms), ZoneId.systemDefault())
     val over = !event.allDay && time(event.end) < now
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Palette.Raised).padding(horizontal = 24.dp, vertical = 16.dp)) {
-        Text(event.title, color = if (over) Palette.Quiet else Palette.Ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(event.title, color = if (over) Palette.Quiet else Palette.Ink, fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(if (event.allDay) "All day" else "${time(event.begin).toLocalTime().show(twentyFourHour)} to ${time(event.end).toLocalTime().show(twentyFourHour)}", color = if (over) Palette.Quiet else Palette.Accent, fontSize = 19.sp)
     }
 }

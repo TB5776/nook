@@ -66,7 +66,7 @@ object StandbyFace : Face {
             contentAlignment = Alignment.Center,
         ) {
             Text(label, color = color, fontFamily = TextFont, fontSize = size, textAlign = TextAlign.Center,
-                fontWeight = if (marked) FontWeight.Bold else FontWeight.Medium)
+                fontWeight = if (marked) FontWeight.SemiBold else FontWeight.Medium)
         }
     }
 }

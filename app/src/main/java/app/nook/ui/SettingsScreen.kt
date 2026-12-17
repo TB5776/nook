@@ -75,12 +75,12 @@ fun SettingsScreen(app: NookApp, start: Section, onPreviewVoice: () -> Unit, onF
                     Modifier.fillMaxWidth().heightIn(min = 60.dp).clip(RoundedCornerShape(20.dp)).background(if (chosen) Palette.Raised else Palette.Ground)
                         .selectable(chosen, role = Role.Tab) { section = it }.padding(horizontal = 20.dp),
                     contentAlignment = Alignment.CenterStart,
-                ) { Text(it.title, fontSize = 20.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal) }
+                ) { Text(it.title, fontSize = 20.sp, fontWeight = if (chosen) FontWeight.Medium else FontWeight.Normal) }
             }
         }
         Column(Modifier.weight(1f).padding(start = 48.dp, end = 40.dp, top = 36.dp)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-                Text(section.title, Modifier.weight(1f), fontFamily = DisplayFont, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+                Text(section.title, Modifier.weight(1f), fontFamily = DisplayFont, fontSize = 30.sp, fontWeight = FontWeight.Medium)
                 Button(onDone, Modifier.height(56.dp)) { Text("Done", fontSize = 18.sp) }
             }
             if (section == Section.LAUNCHER) LauncherApps(app)
@@ -180,7 +180,7 @@ private fun AlarmsSection(app: NookApp) {
 private fun TimeStep(name: String, time: LocalTime, twentyFourHour: Boolean, onChange: (LocalTime) -> Unit) = Row(verticalAlignment = Alignment.CenterVertically) {
     Text(name, Modifier.padding(end = 12.dp), color = Palette.Quiet, fontSize = 18.sp)
     FilledTonalIconButton({ onChange(time.minusMinutes(15)) }, Modifier.size(56.dp)) { Text("−", Modifier.semantics { contentDescription = "$name, earlier" }, fontSize = 26.sp) }
-    Text(time.show(twentyFourHour), Modifier.width(112.dp), fontSize = 22.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    Text(time.show(twentyFourHour), Modifier.width(112.dp), fontSize = 22.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
     FilledTonalIconButton({ onChange(time.plusMinutes(15)) }, Modifier.size(56.dp)) { Text("+", Modifier.semantics { contentDescription = "$name, later" }, fontSize = 26.sp) }
 }
 
@@ -448,7 +448,7 @@ private fun <T> onReturn(check: () -> T): T {
 
 @Composable
 private fun Field(title: String, note: String, content: @Composable () -> Unit) = Column {
-    Text(title, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+    Text(title, fontSize = 22.sp, fontWeight = FontWeight.Medium)
     Text(note, color = Palette.Quiet, fontSize = 17.sp)
     Spacer(Modifier.height(12.dp))
     content()
