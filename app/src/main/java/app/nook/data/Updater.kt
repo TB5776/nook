@@ -7,9 +7,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
-import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.os.Build
+import android.os.storage.StorageManager
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +47,8 @@ class Updater(private val context: Context, private val source: () -> String) {
         data object Offline : Result
         /** No update address is set, so there's nothing to check. */
         data object NoSource : Result
+        /** The device is too full to fit the update. [short] is how many bytes more it needs. */
+        data class NoSpace(val short: Long) : Result
     }
 
     val installed: Long
@@ -89,146 +91,130 @@ class Updater(private val context: Context, private val source: () -> String) {
         val base = source().trim().trimEnd('/')
         if (base.isEmpty()) return Result.NoSource
         if (!mayInstall()) return Result.NeedsPermission
+        clearLeftovers()
         val release = check() ?: return Result.UpToDate
         if (auto && !onWifi()) return Result.Offline
-        val file = try {
-            onStep("Downloading version ${release.versionName}\u2026")
-            download("$base/$APK") { percent -> onStep("Downloading version ${release.versionName}\u2026 $percent%") }
+        onStep("Downloading version ${release.versionName}\u2026")
+        return try {
+            withContext(Dispatchers.IO) {
+                install("$base/$APK", release) { percent -> onStep("Downloading version ${release.versionName}\u2026 $percent%") }
+            }
+        } catch (e: NoRoom) {
+            Result.NoSpace(e.short)
         } catch (e: IOException) {
             Log.w("Nook", "Couldn't download the update: ${e.message}")
-            return Result.Offline
+            Result.Offline
         }
-        try {
-            onStep("Checking the download\u2026")
-            // Hashing a few hundred megabytes takes a while, so never on the main thread.
-            val (hash, signer) = try {
-                withContext(Dispatchers.IO) { sha256(file) to sameSigner(file) }
-            } catch (e: IOException) {
-                Log.w("Nook", "Couldn't read the update back: ${e.message}")
-                return Result.Offline
-            }
-            if (hash != release.sha256.lowercase()) {
-                Log.w("Nook", "The update didn't match its checksum, so it wasn't installed")
-                return Result.Offline
-            }
-            if (!signer) {
-                Log.w("Nook", "The update was signed by someone else, so it wasn't installed")
-                return Result.Offline
-            }
-            hand(file)
-        } finally {
-            file.delete()
-        }
-        return Result.Installing(release)
     }
 
-    /** Streams the download straight to a file, so the big APK never has to sit in memory at once. */
-    private suspend fun download(url: String, onPercent: (Int) -> Unit = {}): File = withContext(Dispatchers.IO) {
-        val target = File(context.cacheDir, "update.apk")
+    /**
+     * Throws away anything an earlier update left behind: an install Android never finished (it keeps its copy of
+     * the whole app until the app that started it says otherwise) and the download file older versions kept.
+     */
+    private fun clearLeftovers() {
+        File(context.cacheDir, "update.apk").delete()
+        if (busy.value) return
+        val installer = context.packageManager.packageInstaller
+        for (session in installer.mySessions) {
+            try {
+                installer.abandonSession(session.sessionId)
+                Log.i("Nook", "Cleared an unfinished update")
+            } catch (e: Exception) {
+                Log.w("Nook", "Couldn't clear an unfinished update: ${e.message}")
+            }
+        }
+    }
+
+    private class NoRoom(val short: Long) : IOException("Not enough space")
+
+    /**
+     * Downloads the update straight into Android's installer, so there's only ever one copy of it on the device,
+     * and checks it against [Release.sha256] on the way. Android itself refuses an update signed by anyone else.
+     */
+    private suspend fun install(url: String, release: Release, onPercent: (Int) -> Unit): Result {
         val connection = URL(url).openConnection() as HttpURLConnection
+        val installer = context.packageManager.packageInstaller
+        var id = -1
         try {
             connection.connectTimeout = 15_000
             connection.readTimeout = 30_000
             connection.setRequestProperty("User-Agent", "Nook smart display")
             if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
             val size = connection.contentLengthLong
-            connection.inputStream.use { input ->
-                target.outputStream().use { out ->
-                    val buffer = ByteArray(64 * 1024)
-                    var got = 0L
-                    var told = -1
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        out.write(buffer, 0, n)
-                        got += n
-                        // Once per whole percent, not for every piece.
-                        if (size > 0) (got * 100 / size).toInt().let { if (it != told) { told = it; onPercent(it) } }
-                    }
-                }
+            if (size > 0) makeRoom(size)
+            val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
+            params.setAppPackageName(context.packageName)
+            if (size > 0) params.setSize(size)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             }
-        } catch (e: IOException) {
-            target.delete()
-            throw e
+            id = installer.createSession(params)
+            val digest = MessageDigest.getInstance("SHA-256")
+            installer.openSession(id).use { session ->
+                session.openWrite("nook", 0, if (size > 0) size else -1).use { out ->
+                    connection.inputStream.use { input ->
+                        val buffer = ByteArray(64 * 1024)
+                        var got = 0L
+                        var told = -1
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            out.write(buffer, 0, n)
+                            digest.update(buffer, 0, n)
+                            got += n
+                            // Once per whole percent, not for every piece.
+                            if (size > 0) (got * 100 / size).toInt().let { if (it != told) { told = it; onPercent(it) } }
+                        }
+                    }
+                    session.fsync(out)
+                }
+                if (digest.digest().joinToString("") { "%02x".format(it) } != release.sha256.lowercase()) {
+                    Log.w("Nook", "The update didn't match its checksum, so it wasn't installed")
+                    session.abandon()
+                    id = -1
+                    return Result.Offline
+                }
+                commit(session, id)
+                id = -1
+            }
+            return Result.Installing(release)
         } finally {
             connection.disconnect()
+            // Anything that stopped part way: don't leave Android holding half an app.
+            if (id >= 0) try { installer.abandonSession(id) } catch (_: Exception) {}
         }
-        target
     }
 
-    /** Hands the file to Android's installer, copying it across in small pieces. Android enforces a matching key. */
-    private suspend fun hand(file: File) = withContext(Dispatchers.IO) {
+    /**
+     * Asks Android for room for the update, which may clear other apps' caches to make it, and stops before
+     * downloading anything if there still isn't enough. Android keeps a reserve free and won't install into it.
+     */
+    private fun makeRoom(size: Long) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val storage = context.getSystemService(StorageManager::class.java) ?: return
+        val need = size + 32L * 1024 * 1024
+        try {
+            storage.allocateBytes(StorageManager.UUID_DEFAULT, need)
+        } catch (e: IOException) {
+            val free = try { storage.getAllocatableBytes(StorageManager.UUID_DEFAULT) } catch (_: IOException) { 0L }
+            throw NoRoom(need - free)
+        }
+    }
+
+    private fun commit(session: PackageInstaller.Session, id: Int) {
+        failed.value = null
         busy.value = true
         // Android closes Nook to replace it. Come back afterwards only if Nook was on screen, never over another app.
         val onScreen = (context.applicationContext as? NookApp)?.homeVisible?.value == true
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(REOPEN, onScreen).commit()
         try {
-            commit(file)
+            val intent = Intent(context, UpdateReceiver::class.java).setAction(UpdateReceiver.ACTION)
+            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+            session.commit(PendingIntent.getBroadcast(context, id, intent, flags).intentSender)
         } catch (e: Exception) {
             busy.value = false
             throw e
         }
-    }
-
-    private fun commit(file: File) {
-        val installer = context.packageManager.packageInstaller
-        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
-        params.setAppPackageName(context.packageName)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-        }
-        val id = installer.createSession(params)
-        installer.openSession(id).use { session ->
-            session.openWrite("nook", 0, file.length()).use { out ->
-                file.inputStream().use { it.copyTo(out, 64 * 1024) }
-                session.fsync(out)
-            }
-            val intent = Intent(context, UpdateReceiver::class.java).setAction(UpdateReceiver.ACTION)
-            val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-            val pending = PendingIntent.getBroadcast(context, id, intent, flags)
-            session.commit(pending.intentSender)
-        }
-    }
-
-    /** Hashes the file in a stream, so a big APK is never held in memory to check it. */
-    private fun sha256(file: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val n = input.read(buffer)
-                if (n < 0) break
-                digest.update(buffer, 0, n)
-            }
-        }
-        return digest.digest().joinToString("") { "%02x".format(it) }
-    }
-
-    /** Whether the downloaded file is signed with the same key as the copy that's running. */
-    private fun sameSigner(file: File): Boolean = try {
-        val mine = certificates(context.packageName, fromArchive = null)
-        val theirs = certificates(file.path, fromArchive = file.path)
-        mine.isNotEmpty() && mine == theirs
-    } catch (e: Exception) {
-        Log.w("Nook", "Couldn't check who signed the update: ${e.message}")
-        false
-    }
-
-    private fun certificates(nameOrPath: String, fromArchive: String?): Set<String> {
-        val pm = context.packageManager
-        val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val flag = PackageManager.GET_SIGNING_CERTIFICATES
-            val pkg = if (fromArchive != null) pm.getPackageArchiveInfo(fromArchive, flag) else pm.getPackageInfo(nameOrPath, flag)
-            pkg?.signingInfo?.apkContentsSigners
-        } else {
-            @Suppress("DEPRECATION")
-            val flag = PackageManager.GET_SIGNATURES
-            @Suppress("DEPRECATION")
-            val pkg = if (fromArchive != null) pm.getPackageArchiveInfo(fromArchive, flag) else pm.getPackageInfo(nameOrPath, flag)
-            @Suppress("DEPRECATION")
-            pkg?.signatures
-        }
-        return info.orEmpty().map { sha256(it.toByteArray()) }.toSet()
     }
 
     companion object {
@@ -243,7 +229,12 @@ class Updater(private val context: Context, private val source: () -> String) {
         val installing: StateFlow<Boolean> = busy
 
         /** The installer answered without restarting Nook: it failed, or was turned down. */
-        internal fun stopped() { busy.value = false }
+        internal fun stopped(why: String? = null) { busy.value = false; if (why != null) failed.value = why }
+
+        private val failed = MutableStateFlow<String?>(null)
+
+        /** Why the last update Android was handed didn't install, for the status line in settings. */
+        val failure: StateFlow<String?> = failed
 
         internal const val PREFS = "updater"
         internal const val REOPEN = "reopen"
@@ -283,7 +274,11 @@ class UpdateReceiver : BroadcastReceiver() {
             }
             PackageInstaller.STATUS_SUCCESS -> { Log.i("Nook", "Update installed"); Updater.stopped() }
             else -> {
-                Updater.stopped()
+                Updater.stopped(when (status) {
+                    PackageInstaller.STATUS_FAILURE_STORAGE -> "There wasn\u2019t room to install the update. Free up some space and try again"
+                    PackageInstaller.STATUS_FAILURE_ABORTED -> "The update was cancelled"
+                    else -> "The update didn\u2019t install. Try again later"
+                })
                 context.getSharedPreferences(Updater.PREFS, Context.MODE_PRIVATE).edit().remove(Updater.REOPEN).apply()
                 Log.w("Nook", "Update didn't install (status $status): ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
             }

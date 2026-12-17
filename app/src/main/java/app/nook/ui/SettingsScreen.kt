@@ -373,6 +373,9 @@ private fun Device(app: NookApp) {
     val updater = app.updater
     var status by remember { mutableStateOf<String?>(null) }
     val canInstall = onReturn { updater.mayInstall() }
+    // Android answers a while after it's handed the update; if it turns it down, say why instead of "Installing…".
+    val failure by Updater.failure.collectAsState()
+    LaunchedEffect(failure) { failure?.let { status = it } }
     Field("Updates", "Nook is version ${updater.versionName}. It can keep itself up to date from the web.") {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(Modifier.fillMaxWidth().widthIn(max = 520.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
@@ -390,6 +393,7 @@ private fun Device(app: NookApp) {
                             is Updater.Result.NeedsPermission -> "Allow Nook to install apps first"
                             is Updater.Result.Offline -> "Couldn\u2019t reach the updates. Try again when you\u2019re online."
                             is Updater.Result.NoSource -> "No update source is set yet"
+                            is Updater.Result.NoSpace -> "Nook needs about ${(r.short / 1_000_000).coerceAtLeast(1)} MB more free space to update"
                         }
                     }
                 }, Modifier.height(56.dp)) { Text(if (canInstall) "Check now" else "Allow installing", fontSize = 18.sp) }
