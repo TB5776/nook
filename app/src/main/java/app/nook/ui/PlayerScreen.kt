@@ -285,9 +285,8 @@ private fun ColumnScope.Words(now: NowPlaying, lines: List<LyricLine>, player: P
     LaunchedEffect(current) {
         // Leave it alone while someone's looking through it.
         if (current < 0 || list.isScrollInProgress || browsing) return@LaunchedEffect
-        val info = list.layoutInfo
-        val height = info.viewportEndOffset - info.viewportStartOffset
-        list.animateScrollToItem(current, -(height * 0.24f).roundToInt())
+        // The line being sung sits near the top, where the first line starts, with what's coming below it.
+        list.animateScrollToItem(current)
     }
     LazyColumn(Modifier.weight(1f).fadesAtEdges(), list, contentPadding = PaddingValues(top = 40.dp, bottom = 240.dp), verticalArrangement = Arrangement.spacedBy(if (timed) 4.dp else 12.dp)) {
         itemsIndexed(lines) { i, line ->
@@ -303,8 +302,10 @@ private fun ColumnScope.Words(now: NowPlaying, lines: List<LyricLine>, player: P
 }
 
 private val Unsung = Color.White.copy(alpha = 0.34f)
-/** Room around each line for its blur to spread into. */
+/** Room around each line for its blur, or its glow, to spread into. */
 private val BLUR_ROOM = 12.dp
+/** How far the glow around a word being sung spreads. */
+private val GLOW = 16.dp
 
 @Composable
 private fun Sung(line: LyricLine, next: Long?, at: Long, current: Boolean, distance: Int, modifier: Modifier) {
@@ -341,21 +342,41 @@ private fun Sung(line: LyricLine, next: Long?, at: Long, current: Boolean, dista
             setSpan(ForegroundColorSpan(c.toArgb()), k, k + 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
     }
+    // The word being sung glows, most on a held note, and the glow lets go once it's sung.
+    val glow: CharSequence? = if (!current || line.words.isEmpty()) null else SpannableString(shown).apply {
+        var from = 0
+        line.words.forEachIndexed { w, word ->
+            val text = word.text.trim()
+            val start = shown.indexOf(text, from).takeIf { it >= 0 && text.isNotEmpty() } ?: return@forEachIndexed
+            from = start + text.length
+            val end = line.words.getOrNull(w + 1)?.at ?: line.end ?: (word.at + 600)
+            val held = (end - word.at).coerceAtLeast(1)
+            val strength = ((held - 200) / 900f).coerceIn(0.3f, 1f)
+            val t = at - word.at
+            val shine = when {
+                t < 0 -> 0f
+                t < held -> (t / minOf(held, 240L).toFloat()).coerceAtMost(1f)
+                else -> (1f - (t - held) / 450f).coerceAtLeast(0f)
+            } * strength
+            if (shine > 0.01f) setSpan(ForegroundColorSpan(Color.White.copy(alpha = shine * 0.7f).toArgb()), start, from, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+    }
     val colour = when {
         current && sung == null -> lerp(Unsung, Color.White, lift)
         current -> Color.White
         else -> lerp(Unsung, Color.White.copy(alpha = 0.5f), lift)
     }
-    LyricText(words, if (aside) 30.sp else 44.sp, if (aside) 38.sp else 52.sp, colour, blur,
+    LyricText(words, if (aside) 30.sp else 44.sp, if (aside) 38.sp else 52.sp, colour, blur, glow,
         modifier.graphicsLayer { alpha = if (current) 1f else (1f - distance * 0.1f).coerceAtLeast(0.55f) })
 }
 
 /**
  * A lyric line drawn with Android's own text engine, so it can be blurred by [blur] dp on Android 11, which has no
- * blur for Compose. Every line is drawn this way, so a line keeps its exact shape as it comes into focus.
+ * blur for Compose. Every line is drawn this way, so a line keeps its exact shape as it comes into focus. [glow] is
+ * the same words, coloured only where they shine, drawn softly behind them.
  */
 @Composable
-private fun LyricText(text: CharSequence, size: TextUnit, lineHeight: TextUnit, color: Color, blur: Float, modifier: Modifier) {
+private fun LyricText(text: CharSequence, size: TextUnit, lineHeight: TextUnit, color: Color, blur: Float, glow: CharSequence?, modifier: Modifier) {
     val density = LocalDensity.current
     val resolver = LocalFontFamilyResolver.current
     val typeface = remember(resolver) { resolver.resolve(DisplayFont, FontWeight.SemiBold).value as Typeface }
@@ -370,17 +391,28 @@ private fun LyricText(text: CharSequence, size: TextUnit, lineHeight: TextUnit, 
             StaticLayout.Builder.obtain(text, 0, text.length, paint, width).setIncludePad(false)
                 .setLineSpacing(step - paint.fontSpacing, 1f).build()
         }
+        val step = with(density) { lineHeight.toPx() }
+        val shine = glow?.let {
+            StaticLayout.Builder.obtain(it, 0, it.length, paint, width).setIncludePad(false).setLineSpacing(step - paint.fontSpacing, 1f).build()
+        }
+        val halo = remember(density) { BlurMaskFilter(with(density) { GLOW.toPx() }, BlurMaskFilter.Blur.NORMAL) }
         val blurPx = with(density) { blur.dp.toPx() }
         val mask = remember(blurPx.roundToInt()) { if (blurPx >= 1f) BlurMaskFilter(blurPx.roundToInt().toFloat(), BlurMaskFilter.Blur.NORMAL) else null }
         // Blurred lines are drawn once into a layer of their own, so scrolling only moves that picture along.
         Canvas(Modifier.fillMaxWidth().height(with(density) { (layout.height + 2 * room).toDp() })
             .then(if (mask != null) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier)) {
-            paint.color = color.toArgb()
-            paint.maskFilter = mask
             drawIntoCanvas { canvas ->
                 val native = canvas.nativeCanvas
                 native.save()
                 native.translate(room, room)
+                if (shine != null) {
+                    paint.color = android.graphics.Color.TRANSPARENT
+                    paint.maskFilter = halo
+                    // Wider than the gap around the line; this line isn't in a layer of its own, so it's free to spill.
+                    shine.draw(native)
+                }
+                paint.color = color.toArgb()
+                paint.maskFilter = mask
                 layout.draw(native)
                 native.restore()
             }
