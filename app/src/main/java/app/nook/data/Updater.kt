@@ -262,8 +262,8 @@ class UpdateReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, -1)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                // Android's own box takes over from here, with its own "Installing…" once it's tapped.
-                Updater.stopped()
+                // Android's own box asks first. The "Nook is updating" screen stays up behind it, so it's there once
+                // Install is tapped; Cancel comes back here as STATUS_FAILURE_ABORTED, which takes it down.
                 @Suppress("DEPRECATION")
                 val confirm = intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT) ?: return
                 try {

@@ -63,4 +63,5 @@ fun UpdatingScreen(modifier: Modifier = Modifier) {
     }
 }
 
-private const val GIVE_UP_MS = 2 * 60_000L
+// Long enough for someone to notice the install box and tap it; a cancel or failure takes the screen down sooner.
+private const val GIVE_UP_MS = 10 * 60_000L
