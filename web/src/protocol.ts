@@ -13,7 +13,7 @@ export const SYNCED: Record<string, Rule> = {
   room: { kind: "text", max: 40 },
   city: { kind: "text", max: 80 },
   theme: { kind: "choice", of: ["AUTO", "LIGHT", "DARK"] },
-  face: { kind: "choice", of: ["photo", "standby", "weather", "digits"] },
+  face: { kind: "choice", of: ["photo", "standby", "weather", "digits", "bubble"] },
   clockSize: { kind: "choice", of: ["SMALL", "MEDIUM", "LARGE"] },
   clockPlace: { kind: "choice", of: ["BOTTOM_LEFT", "BOTTOM_CENTRE", "CENTRE", "TOP_LEFT"] },
   clockX: { kind: "fraction", nullable: true },

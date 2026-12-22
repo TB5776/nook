@@ -241,7 +241,7 @@ function nookPage() {
 
     h("h2", {}, "Clock"),
     h("div", { class: "card stack" },
-      h("strong", {}, "Face"), segments("face", [["photo", "Photo"], ["standby", "Standby"], ["weather", "Weather"], ["digits", "Digits"]], "photo"),
+      h("strong", {}, "Face"), segments("face", [["photo", "Photo"], ["standby", "Standby"], ["weather", "Weather"], ["digits", "Digits"], ["bubble", "Bubble"]], "photo"),
       h("strong", {}, "Size"), segments("clockSize", [["SMALL", "Small"], ["MEDIUM", "Medium"], ["LARGE", "Large"]], "MEDIUM"),
       h("strong", {}, "Where on the photo face"),
       segments("clockPlace", [["BOTTOM_LEFT", "Bottom left"], ["BOTTOM_CENTRE", "Bottom centre"], ["CENTRE", "Centre"], ["TOP_LEFT", "Top left"]], "BOTTOM_LEFT"),

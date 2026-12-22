@@ -40,7 +40,7 @@ interface Face {
 }
 
 object Faces {
-    val all: List<Face> = listOf(PhotoFace, StandbyFace, WeatherFace, DigitsFace)
+    val all: List<Face> = listOf(PhotoFace, StandbyFace, WeatherFace, DigitsFace, BubbleFace)
     fun byId(id: String) = all.firstOrNull { it.id == id } ?: all.first()
 }
 
